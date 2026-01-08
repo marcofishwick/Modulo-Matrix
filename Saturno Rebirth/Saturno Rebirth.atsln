@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Atmel Studio Solution File, Format Version 11.00
+VisualStudioVersion = 14.0.23107.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{E66E83B9-2572-4076-B26E-6BE79FF3018A}") = "ArduinoZero_v1.8.9", "Saturno Rebirth\ArduinoZero_v1.8.9\ArduinoZero_v1.8.9.cppproj", "{DCE6C7E3-EE26-4D79-826B-08594B9AD897}"
+EndProject
+Project("{E66E83B9-2572-4076-B26E-6BE79FF3018A}") = "ArduinoCore", "Saturno Rebirth\ArduinoCore\ArduinoCore.cppproj", "{EDD00C06-7608-4E63-91E1-A2268F1BD31D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|ARM = Debug|ARM
+		Release|ARM = Release|ARM
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DCE6C7E3-EE26-4D79-826B-08594B9AD897}.Debug|ARM.ActiveCfg = Debug|ARM
+		{DCE6C7E3-EE26-4D79-826B-08594B9AD897}.Debug|ARM.Build.0 = Debug|ARM
+		{DCE6C7E3-EE26-4D79-826B-08594B9AD897}.Release|ARM.ActiveCfg = Release|ARM
+		{DCE6C7E3-EE26-4D79-826B-08594B9AD897}.Release|ARM.Build.0 = Release|ARM
+		{EDD00C06-7608-4E63-91E1-A2268F1BD31D}.Debug|ARM.ActiveCfg = Debug|ARM
+		{EDD00C06-7608-4E63-91E1-A2268F1BD31D}.Debug|ARM.Build.0 = Debug|ARM
+		{EDD00C06-7608-4E63-91E1-A2268F1BD31D}.Release|ARM.ActiveCfg = Release|ARM
+		{EDD00C06-7608-4E63-91E1-A2268F1BD31D}.Release|ARM.Build.0 = Release|ARM
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
