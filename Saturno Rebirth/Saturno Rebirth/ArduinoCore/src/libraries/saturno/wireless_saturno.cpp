@@ -74,7 +74,8 @@ void startWireless(char wirelessMode,char channel){
 	wireless.begin();
 	wireless.setDataRate(RF24_2MBPS);
 	wireless.setPALevel(RF24_PA_MAX);
-	wireless.setChannel(89+(channel*6)); //de 88 até 125 (8 possíveis opções e 125 é o valor max)
+	if(channel=0xFF) wireless.setChannel(88); //Exceção de canal pro Módulo!
+	else wireless.setChannel(89+(channel*6)); //de 88 até 125 (8 possíveis opções e 125 é o valor max)
 	wireless.setRetries(1,5);
 	if(wirelessMode==MASTER){
 		wireless.setAutoAck(true);
@@ -185,6 +186,55 @@ char wirelessWaitingSync(char wirelessMode,char channel){
 	}
 	return 0;
 }
+
+char moduleTempWirelessChannel=0;
+
+char getWirelessChannel(void){
+	return moduleTempWirelessChannel;
+}
+
+//A ideia é ir para outro canal, e fazer o sync!
+char moduleWaitingSync(void){
+	char wirelessCommVector[32]={0};
+	char counter=0, i=0;
+	uint32_t timeoutTimer=0;
+	uint8_t numBytes=0;
+	
+	if(wireless.available()){
+		wireless.setAutoAck(true); //Slave
+		uint8_t numBytes = wireless.getDynamicPayloadSize();
+		wireless.read(wirelessCommVector,numBytes);
+		if(wirelessCommVector[1]==0xF8){
+			moduleTempWirelessChannel=wirelessCommVector[0];
+			for(i=0;i<16;i++){
+				addrTx[i]=wirelessCommVector[i+2];
+			}
+			wirelessCommVector[0]=moduleTempWirelessChannel;
+			wirelessCommVector[1]=0xF9;
+			delay(10); //Esperando Master terminar envio dado que não irá receber ACK dos Slaves. (Afetado pelo SetRetries e MBPS)
+			wireless.stopListening();
+			wireless.write(wirelessCommVector,18);
+			delayMicroseconds(500);
+			wireless.startListening();
+			timeoutTimer=millis();
+			while(millis()-timeoutTimer<40){
+				if(wireless.available()){
+					timeoutTimer=0;
+					numBytes = wireless.getDynamicPayloadSize();
+					wireless.read(wirelessCommVector,numBytes);
+					if(wirelessCommVector[0]==moduleTempWirelessChannel && wirelessCommVector[1]==0xFA){	//se recebi confirmação de sync master
+						wireless.setAutoAck(false); //Slave
+						return 1; //Success!
+					}
+				}
+			}
+		}
+		wireless.setAutoAck(false); //Slave
+	}
+	return 0;
+}
+
+
 
 
 //Send Protocolo:

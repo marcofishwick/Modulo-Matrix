@@ -74,18 +74,21 @@ enum{
 #define OUTPUT_L		OUT8
 #define OUTPUT_R		OUT9
 
-#define BLUE_LED PIN_LED_BLUE
-#define RED_LED PIN_LED_RED
 
-#define SLAVE 2
-#define WIRELESS_CHANNEL 0
+// Definições para facilitar a leitura no código
+#define OFF      0
+#define RED		 1
+#define BLUE     2
+#define PURPLE   3
 
 void setConnection(uint8_t input, uint8_t output, bool state);
 void resetAllConnections(void);
+void setLED(int cor);
 
-#define SWITCH_MEMORY_OFFSET	0
-#define WIRELESS_RX_ADDRESS_MEMORY_OFFSET (SWITCH_MEMORY_OFFSET+32) //16Bytes
-#define MEMORY_SIZE				(WIRELESS_RX_ADDRESS_MEMORY_OFFSET+16)  //	2x16 pontos X conectados com 8 pontos Y (cada byte da memória se refere a um ponto X)
+#define WIRELESS_CHANNEL_MEMORY_OFFSET 0
+#define FIRMWARE_UPDATE_MODE_MEMORY_OFFSET 1 
+#define WIRELESS_RX_ADDRESS_MEMORY_OFFSET 2 //16Bytes
+#define MEMORY_SIZE	(WIRELESS_RX_ADDRESS_MEMORY_OFFSET+16)  
 
 Flash(my_eeprom_storage, MEMORY_SIZE);
 
@@ -94,21 +97,26 @@ uint8_t syncCounter=0;
 uint8_t tryingToSync=0;
 uint32_t tryingToSyncTimer=0;
 uint8_t ledFlipAux=0;
+uint8_t wirelessChannel=0;
+
+#define WIRELESS_SLAVE 2
+#define EXCLUSIVE_MODULE_SYNC_CHANNEL 0xFF
 
 
 uint16_t i=0,j=0,k=0;
 
 void setup()
 {
-	connectPin(RED_LED,OUTPUT,HIGH);
-	connectPin(BLUE_LED,OUTPUT,LOW);
-
-	startWireless(2,0); //Slave e canal 1.
+	EEPROM.setStorage(&my_eeprom_storage);
+	connectPin(PIN_LED_RED,OUTPUT,HIGH);
+	connectPin(PIN_LED_BLUE,OUTPUT,LOW);
+	
+	wirelessChannel=EEPROM.read(WIRELESS_CHANNEL_MEMORY_OFFSET);
+	startWireless(WIRELESS_SLAVE,wirelessChannel); //Slave e canal 1.
 
 	button0.begin();
 	button1.begin();
 	
-	EEPROM.setStorage(&my_eeprom_storage);
 }
 
 void loop(){
@@ -118,6 +126,8 @@ void loop(){
 	if(button0.pressedFor(2000) || button1.pressedFor(2000)){
 		tryingToSync=1;
 		ledFlipAux=0;
+		closeWireless();
+		startWireless(WIRELESS_SLAVE,EXCLUSIVE_MODULE_SYNC_CHANNEL);
 	}
 	
 	if(tryingToSync){ //Estou tentando Syncar.
@@ -125,17 +135,16 @@ void loop(){
 			if(millis()-tryingToSyncTimer>500){
 				tryingToSyncTimer=millis();
 				syncCounter++;
-				
 				ledFlipAux^=1;
 				if(ledFlipAux){
-					digitalWrite(PIN_LED_RED,HIGH);
-					digitalWrite(PIN_LED_BLUE,LOW);
+					setLED(RED);
 				}else{
-					digitalWrite(PIN_LED_RED,LOW);
-					digitalWrite(PIN_LED_BLUE,HIGH);
+					setLED(BLUE);
 				}
 			}
-			if(wirelessWaitingSync(2,0)){
+			if(moduleWaitingSync()){
+				wirelessChannel=getWirelessChannel();
+				EEPROM.write(WIRELESS_CHANNEL_MEMORY_OFFSET,wirelessChannel);
 				getRxAddr(rxAddrBuffer);
 				for(i=0;i<16;i++){
 					EEPROM.write(WIRELESS_RX_ADDRESS_MEMORY_OFFSET+i,rxAddrBuffer[i]);
@@ -143,39 +152,28 @@ void loop(){
 				EEPROM.commit();
 				tryingToSync=2; //Syncou
 				tryingToSyncTimer=millis();
-				
-				digitalWrite(PIN_LED_RED,HIGH);
-				digitalWrite(PIN_LED_BLUE,HIGH);
 			}
 			if(syncCounter==20){
 				tryingToSync=2; //Falhou Sync
 				tryingToSyncTimer=millis();
 				
-				digitalWrite(PIN_LED_RED,HIGH);
-				digitalWrite(PIN_LED_BLUE,LOW);
-				
+				setLED(RED);
 			}
 		}
-		/*if(tryingToSync==2){
-			digitalWrite(PIN_LED_RED,LOW);
-			digitalWrite(PIN_LED_BLUE,LOW);
+		if(tryingToSync==2){
+			setLED(OFF);
 			delay(200);
-			digitalWrite(PIN_LED_RED,LOW);
-			digitalWrite(PIN_LED_BLUE,HIGH);
+			setLED(BLUE);
 			delay(100);
-			digitalWrite(PIN_LED_RED,HIGH);
-			digitalWrite(PIN_LED_BLUE,LOW);
+			setLED(RED);
 			delay(100);
-			digitalWrite(PIN_LED_RED,LOW);
-			digitalWrite(PIN_LED_BLUE,HIGH);
+			setLED(BLUE);
 			delay(100);
-			digitalWrite(PIN_LED_RED,LOW);
-			digitalWrite(PIN_LED_BLUE,LOW);
+			setLED(RED);
 			delay(100);
-			digitalWrite(PIN_LED_RED,HIGH);
-			digitalWrite(PIN_LED_BLUE,HIGH);
+			setLED(PURPLE);
 			tryingToSync=0;
-		}*/
+		}
 	}
 	
 		
@@ -228,4 +226,32 @@ void resetAllConnections(){	//necessário reset manual porque fixamos GND no pino
 		}
 	}
 	
+}
+
+
+
+
+void setLED(int cor) {
+  switch (cor) {
+    case PURPLE:    // Caso 3
+      digitalWrite(PIN_LED_RED, HIGH);
+      digitalWrite(PIN_LED_BLUE, HIGH);
+      break;
+
+    case RED: // Caso 1
+      digitalWrite(PIN_LED_RED, HIGH);
+      digitalWrite(PIN_LED_BLUE, LOW);
+      break;
+
+    case BLUE:     // Caso 2
+      digitalWrite(PIN_LED_RED, LOW);
+      digitalWrite(PIN_LED_BLUE, HIGH);
+      break;
+
+    case OFF:      // Caso 0
+    default:       // Se receber qualquer outro valor, desliga
+      digitalWrite(PIN_LED_RED, LOW);
+      digitalWrite(PIN_LED_BLUE, LOW);
+      break;
+  }
 }

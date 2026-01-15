@@ -24,6 +24,10 @@ void setWirelessPipesAndChannel(char wirelessMode,char channel);
 
 char wirelessWaitingSync(char wirelessMode,char channel);
 
+char getWirelessChannel(void);
+
+char moduleWaitingSync(void);
+
 void wirelessSendData(char *wirelessBuffer,char wirelessMode,char channel,char howManyBytes);
 
 bool wirelessReceiveData(char *wirelessBuffer,char wirelessMode,char channel);

@@ -1,9 +1,8 @@
 src/libraries/saturno/wireless_saturno.d \
  src/libraries/saturno/wireless_saturno.o: \
  ../src/libraries/saturno/wireless_saturno.cpp \
- ../include/libraries/saturno/wireless_saturno.h \
- ../include/libraries/RF24.h ../include/libraries/RF24_config.h \
- ../include/core/Arduino.h \
+ ../include/libraries/saturno/wireless_saturno.h ../include/core/RF24.h \
+ ../include/core/RF24_config.h ../include/core/Arduino.h \
  c:\program\ files\ (x86)\atmel\studio\7.0\toolchain\arm\arm-gnu-toolchain\lib\gcc\arm-none-eabi\6.3.1\include\stdbool.h \
  c:\program\ files\ (x86)\atmel\studio\7.0\toolchain\arm\arm-gnu-toolchain\lib\gcc\arm-none-eabi\6.3.1\include\stdint.h \
  c:\program\ files\ (x86)\atmel\studio\7.0\toolchain\arm\arm-gnu-toolchain\arm-none-eabi\include\stdint.h \
@@ -143,9 +142,9 @@ src/libraries/saturno/wireless_saturno.d \
 
 ../include/libraries/saturno/wireless_saturno.h:
 
-../include/libraries/RF24.h:
+../include/core/RF24.h:
 
-../include/libraries/RF24_config.h:
+../include/core/RF24_config.h:
 
 ../include/core/Arduino.h:
 
