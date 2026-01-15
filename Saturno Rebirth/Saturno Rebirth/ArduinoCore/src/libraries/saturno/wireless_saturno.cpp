@@ -74,7 +74,7 @@ void startWireless(char wirelessMode,char channel){
 	wireless.begin();
 	wireless.setDataRate(RF24_2MBPS);
 	wireless.setPALevel(RF24_PA_MAX);
-	if(channel=0xFF) wireless.setChannel(88); //Exceção de canal pro Módulo!
+	if(channel==0xFF) wireless.setChannel(88); //Exceção de canal pro Módulo!
 	else wireless.setChannel(89+(channel*6)); //de 88 até 125 (8 possíveis opções e 125 é o valor max)
 	wireless.setRetries(1,5);
 	if(wirelessMode==MASTER){

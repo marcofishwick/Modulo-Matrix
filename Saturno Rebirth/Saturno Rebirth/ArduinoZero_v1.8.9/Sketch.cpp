@@ -105,18 +105,16 @@ uint8_t wirelessChannel=0;
 
 uint16_t i=0,j=0,k=0;
 
-void setup()
-{
-	EEPROM.setStorage(&my_eeprom_storage);
+void setup(){
+	//EEPROM.setStorage(&my_eeprom_storage);
 	connectPin(PIN_LED_RED,OUTPUT,HIGH);
 	connectPin(PIN_LED_BLUE,OUTPUT,LOW);
 	
-	wirelessChannel=EEPROM.read(WIRELESS_CHANNEL_MEMORY_OFFSET);
-	startWireless(WIRELESS_SLAVE,wirelessChannel); //Slave e canal 1.
+	//wirelessChannel=EEPROM.read(WIRELESS_CHANNEL_MEMORY_OFFSET);
+	//startWireless(2,0); //Slave e canal
 
 	button0.begin();
 	button1.begin();
-	
 }
 
 void loop(){
@@ -127,10 +125,10 @@ void loop(){
 		tryingToSync=1;
 		ledFlipAux=0;
 		closeWireless();
-		startWireless(WIRELESS_SLAVE,EXCLUSIVE_MODULE_SYNC_CHANNEL);
+		//startWireless(WIRELESS_SLAVE,EXCLUSIVE_MODULE_SYNC_CHANNEL);
 	}
 	
-	if(tryingToSync){ //Estou tentando Syncar.
+	/*if(tryingToSync){ //Estou tentando Syncar.
 		if(tryingToSync==1){
 			if(millis()-tryingToSyncTimer>500){
 				tryingToSyncTimer=millis();
@@ -174,7 +172,7 @@ void loop(){
 			setLED(PURPLE);
 			tryingToSync=0;
 		}
-	}
+	}*/
 	
 		
 	
