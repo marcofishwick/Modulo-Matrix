@@ -70,7 +70,7 @@ ADDITIONAL_DEPENDENCIES:=
 OUTPUT_FILE_DEP:= ./makedep.mk
 
 LIB_DEP+=  \
-C:/Saturno\ Pedais/Modulo\ Matrix/Microchip\ Studio\ Solutions/Saturno\ Rebirth/Saturno\ Rebirth/ArduinoCore/Debug/libArduinoCore.a
+C:/SourceTree\ GitHub\ Folder/Modulo-Matrix/Saturno\ Rebirth/Saturno\ Rebirth/ArduinoCore/Debug/libArduinoCore.a
 
 LINKER_SCRIPT_DEP+=  \
 ../linker_scripts/linker_scripts/gcc/flash_without_bootloader.ld \
@@ -81,7 +81,7 @@ LINKER_SCRIPT_DEP+=  \
 ./Sketch.o: .././Sketch.cpp
 	@echo Building file: $<
 	@echo Invoking: ARM/GNU C Compiler : 6.3.1
-	$(QUOTE)C:\Program Files (x86)\Atmel\Studio\7.0\toolchain\arm\arm-gnu-toolchain\bin\arm-none-eabi-g++.exe$(QUOTE) -mthumb -D__SAMD21G18A__ -DDEBUG -DF_CPU=48000000L -DARDUINO=108013 -DARDUINO_SAMD_ZERO -DARDUINO_ARCH_SAMD -DUSB_VID=0x2341 -DUSB_PID=0x804d -DUSB_PRODUCT="\"Arduino Zero\"" -DUSB_MANUFACTURER="\"Arduino LLC\"" -DUSBCON -DSAMD_SERIES  -I"C:\Program Files (x86)\Atmel\Studio\7.0\Packs\arm\CMSIS\5.4.0\CMSIS\Core\Include" -I"..\..\ArduinoCore\include\core" -I"..\..\ArduinoCore\include\core\avr" -I"..\..\ArduinoCore\include\core\USB" -I"..\..\ArduinoCore\include\core\samd21" -I"..\..\ArduinoCore\include\core\samd21\include" -I"..\..\ArduinoCore\include\core\samd21\include\component" -I"..\..\ArduinoCore\include\core\samd21\include\instance" -I"..\..\ArduinoCore\include\core\samd21\include\pio" -I"..\..\ArduinoCore\include\variants" -I"..\..\ArduinoCore\include\libraries\EasyButton" -I"..\..\ArduinoCore\include\libraries\MT8816" -I"..\..\ArduinoCore\include\libraries\FlashStorage_SAMD" -I"..\..\ArduinoCore\include\libraries\saturno"  -Os -fno-threadsafe-statics -fno-exceptions -ffunction-sections -fdata-sections -fno-rtti -fno-exceptions -g3 -w -mcpu=cortex-m0plus -c -std=gnu++11 --param max-inline-insns-single=500 -nostdlib -MD -MP -MF "$(@:%.o=%.d)" -MT"$(@:%.o=%.d)" -MT"$(@:%.o=%.o)"   -o "$@" "$<" 
+	$(QUOTE)C:\Program Files (x86)\Atmel\Studio\7.0\toolchain\arm\arm-gnu-toolchain\bin\arm-none-eabi-g++.exe$(QUOTE) -mthumb -D__SAMD21G18A__ -DDEBUG -DF_CPU=48000000L -DARDUINO=108013 -DARDUINO_SAMD_ZERO -DARDUINO_ARCH_SAMD -DUSB_VID=0x2341 -DUSB_PID=0x804d -DUSB_PRODUCT="\"Arduino Zero\"" -DUSB_MANUFACTURER="\"Arduino LLC\"" -DUSBCON -DSAMD_SERIES  -I"C:\Program Files (x86)\Atmel\Studio\7.0\Packs\arm\CMSIS\5.4.0\CMSIS\Core\Include" -I"..\..\ArduinoCore\include\core" -I"..\..\ArduinoCore\include\core\avr" -I"..\..\ArduinoCore\include\core\USB" -I"..\..\ArduinoCore\include\core\samd21" -I"..\..\ArduinoCore\include\core\samd21\include" -I"..\..\ArduinoCore\include\core\samd21\include\component" -I"..\..\ArduinoCore\include\core\samd21\include\instance" -I"..\..\ArduinoCore\include\core\samd21\include\pio" -I"..\..\ArduinoCore\include\variants" -I"..\..\ArduinoCore\include\libraries\EasyButton" -I"..\..\ArduinoCore\include\libraries\MT8816" -I"..\..\ArduinoCore\include\libraries\FlashStorage_SAMD" -I"..\..\ArduinoCore\include\libraries\saturno" -I"../../ArduinoCore/include/libraries"  -Os -fno-threadsafe-statics -fno-exceptions -ffunction-sections -fdata-sections -fno-rtti -fno-exceptions -g3 -w -mcpu=cortex-m0plus -c -std=gnu++11 --param max-inline-insns-single=500 -nostdlib -MD -MP -MF "$(@:%.o=%.d)" -MT"$(@:%.o=%.d)" -MT"$(@:%.o=%.o)"   -o "$@" "$<" 
 	@echo Finished building: $<
 	
 
@@ -111,7 +111,7 @@ all: $(OUTPUT_FILE_PATH) $(ADDITIONAL_DEPENDENCIES)
 $(OUTPUT_FILE_PATH): $(OBJS) $(USER_OBJS) $(OUTPUT_FILE_DEP) $(LIB_DEP) $(LINKER_SCRIPT_DEP)
 	@echo Building target: $@
 	@echo Invoking: ARM/GNU Linker : 6.3.1
-	$(QUOTE)C:\Program Files (x86)\Atmel\Studio\7.0\toolchain\arm\arm-gnu-toolchain\bin\arm-none-eabi-g++.exe$(QUOTE) -o$(OUTPUT_FILE_PATH_AS_ARGS) $(OBJS_AS_ARGS) $(USER_OBJS) $(LIBS) -mthumb -Wl,-Map="ArduinoZero_v1.8.9.map" --specs=nano.specs --specs=nosys.specs -Wl,--start-group -lm -lArduinoCore  -Wl,--end-group -L"..\linker_scripts\linker_scripts\gcc" -L"C:\SATURN~1\MODULO~2\MICROC~1\SATURN~1\SATURN~1\ARDUIN~1\Debug"  -Wl,--gc-sections -mcpu=cortex-m0plus -Tflash_without_bootloader.ld -Wl,--section-start=.text=0x1000,--cref -Os -Wl,--check-sections -Wl,--unresolved-symbols=report-all -Wl,--warn-common -Wl,--warn-section-align  
+	$(QUOTE)C:\Program Files (x86)\Atmel\Studio\7.0\toolchain\arm\arm-gnu-toolchain\bin\arm-none-eabi-g++.exe$(QUOTE) -o$(OUTPUT_FILE_PATH_AS_ARGS) $(OBJS_AS_ARGS) $(USER_OBJS) $(LIBS) -mthumb -Wl,-Map="ArduinoZero_v1.8.9.map" --specs=nano.specs --specs=nosys.specs -Wl,--start-group -lm -lArduinoCore  -Wl,--end-group -L"..\linker_scripts\linker_scripts\gcc" -L"C:\SourceTree GitHub Folder\Modulo-Matrix\Saturno Rebirth\Saturno Rebirth\ArduinoCore\Debug"  -Wl,--gc-sections -mcpu=cortex-m0plus -Tflash_without_bootloader.ld -Wl,--section-start=.text=0x1000,--cref -Os -Wl,--check-sections -Wl,--unresolved-symbols=report-all -Wl,--warn-common -Wl,--warn-section-align  
 	@echo Finished building target: $@
 	"C:\Program Files (x86)\Atmel\Studio\7.0\toolchain\arm\arm-gnu-toolchain\bin\arm-none-eabi-objcopy.exe" -O binary "ArduinoZero_v1.8.9.elf" "ArduinoZero_v1.8.9.bin"
 	"C:\Program Files (x86)\Atmel\Studio\7.0\toolchain\arm\arm-gnu-toolchain\bin\arm-none-eabi-objcopy.exe" -O ihex -R .eeprom -R .fuse -R .lock -R .signature  "ArduinoZero_v1.8.9.elf" "ArduinoZero_v1.8.9.hex"

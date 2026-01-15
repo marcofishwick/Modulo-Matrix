@@ -174,6 +174,7 @@
       <Value>..\..\ArduinoCore\include\libraries\MT8816</Value>
       <Value>..\..\ArduinoCore\include\libraries\FlashStorage_SAMD</Value>
       <Value>..\..\ArduinoCore\include\libraries\saturno</Value>
+      <Value>../../ArduinoCore/include/libraries</Value>
     </ListValues>
   </armgcc.compiler.directories.IncludePaths>
   <armgcc.compiler.optimization.level>Optimize for size (-Os)</armgcc.compiler.optimization.level>
@@ -215,6 +216,7 @@
       <Value>..\..\ArduinoCore\include\libraries\MT8816</Value>
       <Value>..\..\ArduinoCore\include\libraries\FlashStorage_SAMD</Value>
       <Value>..\..\ArduinoCore\include\libraries\saturno</Value>
+      <Value>../../ArduinoCore/include/libraries</Value>
     </ListValues>
   </armgcccpp.compiler.directories.IncludePaths>
   <armgcccpp.compiler.optimization.level>Optimize for size (-Os)</armgcccpp.compiler.optimization.level>

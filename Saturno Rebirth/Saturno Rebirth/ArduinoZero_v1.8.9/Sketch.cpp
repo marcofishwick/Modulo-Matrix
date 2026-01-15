@@ -2,17 +2,16 @@
 
 #include "Arduino.h"
 #include "EasyButton.h"
+#include <FlashAsEEPROM.h>
 #include "MT8816.h"
-#include "FlashAsEEPROM_SAMD.h"
 #include "wiring_saturno.h"
+#include "wireless_saturno.h"
 
 uint32_t blinkTimer;
 uint8_t oldPreset, preset;
 
 EasyButton button0(PIN_B0);
 EasyButton button1(PIN_B1);
-void decrementPreset(void);
-void incrementPreset(void);
 
 MT8816 matrix0(PIN_RESET, PIN_STROBE, PIN_DATA, PIN_AY0, PIN_AY1, PIN_AY2, PIN_AX0, PIN_AX1, PIN_AX2, PIN_AX3);
 MT8816 matrix1(PIN_RESET, PIN_STROBE, PIN_DATA, PIN_AY0, PIN_AY1, PIN_AY2, PIN_AX0, PIN_AX1, PIN_AX2, PIN_AX3);
@@ -75,87 +74,114 @@ enum{
 #define OUTPUT_L		OUT8
 #define OUTPUT_R		OUT9
 
+#define BLUE_LED PIN_LED_BLUE
+#define RED_LED PIN_LED_RED
+
+#define SLAVE 2
+#define WIRELESS_CHANNEL 0
 
 void setConnection(uint8_t input, uint8_t output, bool state);
 void resetAllConnections(void);
 
 #define SWITCH_MEMORY_OFFSET	0
-#define MEMORY_SIZE				(SWITCH_MEMORY_OFFSET+32)  //	2x16 pontos X conectados com 8 pontos Y (cada byte da memória se refere a um ponto X)
+#define WIRELESS_RX_ADDRESS_MEMORY_OFFSET (SWITCH_MEMORY_OFFSET+32) //16Bytes
+#define MEMORY_SIZE				(WIRELESS_RX_ADDRESS_MEMORY_OFFSET+16)  //	2x16 pontos X conectados com 8 pontos Y (cada byte da memória se refere a um ponto X)
 
 Flash(my_eeprom_storage, MEMORY_SIZE);
 
+char rxAddrBuffer[16]={0};
+uint8_t syncCounter=0;
+uint8_t tryingToSync=0;
+uint32_t tryingToSyncTimer=0;
+uint8_t ledFlipAux=0;
+
+
+uint16_t i=0,j=0,k=0;
+
 void setup()
 {
-	connectPin(PIN_LED_RED,OUTPUT,HIGH);
-	connectPin(PIN_LED_BLUE,OUTPUT,LOW);
+	connectPin(RED_LED,OUTPUT,HIGH);
+	connectPin(BLUE_LED,OUTPUT,LOW);
+
+	startWireless(2,0); //Slave e canal 1.
 
 	button0.begin();
 	button1.begin();
-	button0.onPressed(decrementPreset);
-	button1.onPressed(incrementPreset);
 	
-
-	//EEPROM.setStorage(&my_eeprom_storage);
-	
-	oldPreset=127;
+	EEPROM.setStorage(&my_eeprom_storage);
 }
 
-void loop()
-{	
+void loop(){
 	button0.read();
 	button1.read();
 	
-	if(preset!=oldPreset){
-		switch(preset){
-			case 0:
-			digitalWrite(PIN_LED_RED,HIGH);
-			digitalWrite(PIN_LED_BLUE,LOW);
-			resetAllConnections();
-			setConnection(INPUT_L,SEND_A_L,CONNECTED);
-			setConnection(RETURN_A_L,SEND_C_L,CONNECTED);
-			setConnection(RETURN_C_L,OUTPUT_L,CONNECTED);
-			break;
-			case 1:
-			digitalWrite(PIN_LED_RED,LOW);
-			digitalWrite(PIN_LED_BLUE,HIGH);
-			resetAllConnections();
-			setConnection(INPUT_L,SEND_C_L,CONNECTED);
-			setConnection(RETURN_C_L,SEND_A_L,CONNECTED);
-			setConnection(RETURN_A_L,OUTPUT_L,CONNECTED);
-			break;
-			case 2:
-			digitalWrite(PIN_LED_RED,HIGH);
-			digitalWrite(PIN_LED_BLUE,HIGH);
-			resetAllConnections();
- 			setConnection(INPUT_L,SEND_A_L,CONNECTED);
- 			setConnection(INPUT_L,SEND_C_L,CONNECTED);
- 			setConnection(RETURN_A_L,OUTPUT_L,CONNECTED);
-			setConnection(RETURN_C_L,OUTPUT_L,CONNECTED);
-			break;
-			default:
-			digitalWrite(PIN_LED_RED,LOW);
-			digitalWrite(PIN_LED_BLUE,LOW);
-			resetAllConnections();
-			break;
-		}
-		oldPreset=preset;
+	if(button0.pressedFor(2000) || button1.pressedFor(2000)){
+		tryingToSync=1;
+		ledFlipAux=0;
 	}
 	
-	//if(millis()-blinkTimer>1000){
-		//digitalWrite(PIN_LED_BLUE,!digitalRead(PIN_LED_BLUE));
-		//digitalWrite(PIN_LED_RED,!digitalRead(PIN_LED_RED));
-		//blinkTimer=millis();
-	//}
-}
-
-void decrementPreset(){
-	preset=(preset+2)%3;	//3 presets: vermelho, azul, roxo
-}
-
-void incrementPreset(){
-	preset=(preset+1)%3;	//3 presets: vermelho, azul, roxo
-}
+	if(tryingToSync){ //Estou tentando Syncar.
+		if(tryingToSync==1){
+			if(millis()-tryingToSyncTimer>500){
+				tryingToSyncTimer=millis();
+				syncCounter++;
+				
+				ledFlipAux^=1;
+				if(ledFlipAux){
+					digitalWrite(PIN_LED_RED,HIGH);
+					digitalWrite(PIN_LED_BLUE,LOW);
+				}else{
+					digitalWrite(PIN_LED_RED,LOW);
+					digitalWrite(PIN_LED_BLUE,HIGH);
+				}
+			}
+			if(wirelessWaitingSync(2,0)){
+				getRxAddr(rxAddrBuffer);
+				for(i=0;i<16;i++){
+					EEPROM.write(WIRELESS_RX_ADDRESS_MEMORY_OFFSET+i,rxAddrBuffer[i]);
+				}
+				EEPROM.commit();
+				tryingToSync=2; //Syncou
+				tryingToSyncTimer=millis();
+				
+				digitalWrite(PIN_LED_RED,HIGH);
+				digitalWrite(PIN_LED_BLUE,HIGH);
+			}
+			if(syncCounter==20){
+				tryingToSync=2; //Falhou Sync
+				tryingToSyncTimer=millis();
+				
+				digitalWrite(PIN_LED_RED,HIGH);
+				digitalWrite(PIN_LED_BLUE,LOW);
+				
+			}
+		}
+		/*if(tryingToSync==2){
+			digitalWrite(PIN_LED_RED,LOW);
+			digitalWrite(PIN_LED_BLUE,LOW);
+			delay(200);
+			digitalWrite(PIN_LED_RED,LOW);
+			digitalWrite(PIN_LED_BLUE,HIGH);
+			delay(100);
+			digitalWrite(PIN_LED_RED,HIGH);
+			digitalWrite(PIN_LED_BLUE,LOW);
+			delay(100);
+			digitalWrite(PIN_LED_RED,LOW);
+			digitalWrite(PIN_LED_BLUE,HIGH);
+			delay(100);
+			digitalWrite(PIN_LED_RED,LOW);
+			digitalWrite(PIN_LED_BLUE,LOW);
+			delay(100);
+			digitalWrite(PIN_LED_RED,HIGH);
+			digitalWrite(PIN_LED_BLUE,HIGH);
+			tryingToSync=0;
+		}*/
+	}
 	
+		
+	
+}
+
 void setConnection(uint8_t input, uint8_t output, bool state){
 	
 	uint8_t selectedChip=input/8;

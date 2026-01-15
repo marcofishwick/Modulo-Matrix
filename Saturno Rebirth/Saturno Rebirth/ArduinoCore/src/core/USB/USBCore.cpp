@@ -23,6 +23,7 @@
 #include "SAMD21_USBDevice.h"
 #include "PluggableUSB.h"
 #include "CDC.h"
+#include "version.h"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -54,30 +55,39 @@ const uint16_t STRING_LANGUAGE[2] = {
 	0x0409	// English
 };
 
-#ifndef USB_PRODUCT
-// If no product is provided, use USB IO Board
-#define USB_PRODUCT     "USB IO Board"
+
+
+#ifdef SUPERNOVA
+	#define USB_PRODUCT "Supernova Controller"
+	#ifdef MKI
+		#define USB_PID 0x05e4
+	#elif defined(MKII)
+		//#define USB_PID 0x05e6
+		#define USB_PID 0x05e4
+	#endif
+#elif defined(TITAN)
+	#define USB_PRODUCT "Titan Controller"
+	#ifdef MKI
+		//#define USB_PID 0x05e5
+		#define USB_PID 0x05e4
+	#elif defined(MKII)
+		//#define USB_PID 0x05e7
+		#define USB_PID 0x05e4
+	#endif
 #endif
+
+#define USB_MANUFACTURER "Saturn Pedals"
+#define USB_VID 0x16c0
 
 const uint8_t STRING_PRODUCT[] = USB_PRODUCT;
-
-#if USB_VID == 0x2341
-#  if defined(USB_MANUFACTURER)
-#    undef USB_MANUFACTURER
-#  endif
-#  define USB_MANUFACTURER "Arduino LLC"
-#elif !defined(USB_MANUFACTURER)
-// Fall through to unknown if no manufacturer name was provided in a macro
-#  define USB_MANUFACTURER "Unknown"
-#endif
-
 const uint8_t STRING_MANUFACTURER[] = USB_MANUFACTURER;
 
+const DeviceDescriptor USB_DeviceDescriptorB = D_DEVICE(0xEF, 0x02, 0x01, 64, USB_VID, USB_PID, 0x100, 1, 2, 3, 1); //Editado por Thimotti
+const DeviceDescriptor USB_DeviceDescriptor = D_DEVICE(0x00, 0x00, 0x00, 64, USB_VID, USB_PID, 0x100, 1, 2, 3, 1);	//Editado por Thimotti
 
 //	DEVICE DESCRIPTOR
-const DeviceDescriptor USB_DeviceDescriptorB = D_DEVICE(0xEF, 0x02, 0x01, 64, USB_VID, USB_PID, 0x100, IMANUFACTURER, IPRODUCT, ISERIAL, 1);
-const DeviceDescriptor USB_DeviceDescriptor = D_DEVICE(0x00, 0x00, 0x00, 64, USB_VID, USB_PID, 0x100, IMANUFACTURER, IPRODUCT, ISERIAL, 1);
-
+//const DeviceDescriptor USB_DeviceDescriptorB = D_DEVICE(0xEF, 0x02, 0x01, 64, USB_VID, USB_PID, 0x100, IMANUFACTURER, IPRODUCT, ISERIAL, 1);  //Editado por Thimotti
+//const DeviceDescriptor USB_DeviceDescriptor = D_DEVICE(0x00, 0x00, 0x00, 64, USB_VID, USB_PID, 0x100, IMANUFACTURER, IPRODUCT, ISERIAL, 1);	//Editado por Thimotti
 //==================================================================
 
 volatile uint32_t _usbConfiguration = 0;

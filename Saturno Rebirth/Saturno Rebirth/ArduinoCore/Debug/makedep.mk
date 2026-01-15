@@ -74,9 +74,19 @@ src\libraries\EasyButton\EasyButtonVirtual.cpp
 
 src\libraries\EasyButton\Sequence.cpp
 
+src\libraries\FlashAsEEPROM.cpp
+
+src\libraries\FlashStorage.cpp
+
 src\libraries\MT8816\MT8816.cpp
 
+src\libraries\RF24.cpp
+
+src\libraries\saturno\wireless_saturno.cpp
+
 src\libraries\saturno\wiring_saturno.cpp
+
+src\libraries\SPI.cpp
 
 src\variants\variant.cpp
 

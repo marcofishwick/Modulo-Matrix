@@ -138,6 +138,7 @@ src/core/USB/USBCore.d src/core/USB/USBCore.o: \
  ../include/core/USB/PluggableUSB.h \
  ../include/core/USB/SAMD21_USBDevice.h \
  ../include/core/USB/PluggableUSB.h ../include/core/USB/CDC.h \
+ ../include/core/version.h \
  c:\program\ files\ (x86)\atmel\studio\7.0\toolchain\arm\arm-gnu-toolchain\lib\gcc\arm-none-eabi\6.3.1\include-fixed\limits.h \
  c:\program\ files\ (x86)\atmel\studio\7.0\toolchain\arm\arm-gnu-toolchain\lib\gcc\arm-none-eabi\6.3.1\include-fixed\syslimits.h \
  c:\program\ files\ (x86)\atmel\studio\7.0\toolchain\arm\arm-gnu-toolchain\arm-none-eabi\include\limits.h
@@ -457,6 +458,8 @@ c:\program\ files\ (x86)\atmel\studio\7.0\toolchain\arm\arm-gnu-toolchain\arm-no
 ../include/core/USB/PluggableUSB.h:
 
 ../include/core/USB/CDC.h:
+
+../include/core/version.h:
 
 c:\program\ files\ (x86)\atmel\studio\7.0\toolchain\arm\arm-gnu-toolchain\lib\gcc\arm-none-eabi\6.3.1\include-fixed\limits.h:
 

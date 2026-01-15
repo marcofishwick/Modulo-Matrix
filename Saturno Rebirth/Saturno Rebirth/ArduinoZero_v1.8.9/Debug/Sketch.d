@@ -158,12 +158,11 @@ Sketch.d Sketch.o: .././Sketch.cpp \
  ..\..\ArduinoCore\include\libraries\EasyButton/EasyButton.h \
  ..\..\ArduinoCore\include\libraries\EasyButton/EasyButtonBase.h \
  ..\..\ArduinoCore\include\libraries\EasyButton/Sequence.h \
+ ../../ArduinoCore/include/libraries/FlashAsEEPROM.h \
+ ../../ArduinoCore/include/libraries/FlashStorage.h \
  ..\..\ArduinoCore\include\libraries\MT8816/MT8816.h \
- ..\..\ArduinoCore\include\libraries\FlashStorage_SAMD/FlashAsEEPROM_SAMD.h \
- ..\..\ArduinoCore\include\libraries\FlashStorage_SAMD/FlashStorage_SAMD.hpp \
- ..\..\ArduinoCore\include\libraries\FlashStorage_SAMD/FlashStorage_SAMD_Impl.h \
- ..\..\ArduinoCore\include\libraries\FlashStorage_SAMD/FlashStorage_SAMD21.h \
- ..\..\ArduinoCore\include\libraries\saturno/wiring_saturno.h
+ ..\..\ArduinoCore\include\libraries\saturno/wiring_saturno.h \
+ ..\..\ArduinoCore\include\libraries\saturno/wireless_saturno.h
 
 c:\program\ files\ (x86)\atmel\studio\7.0\toolchain\arm\arm-gnu-toolchain\lib\gcc\arm-none-eabi\6.3.1\include\stdint.h:
 
@@ -483,14 +482,12 @@ c:\program\ files\ (x86)\atmel\studio\7.0\toolchain\arm\arm-gnu-toolchain\arm-no
 
 ..\..\ArduinoCore\include\libraries\EasyButton/Sequence.h:
 
+../../ArduinoCore/include/libraries/FlashAsEEPROM.h:
+
+../../ArduinoCore/include/libraries/FlashStorage.h:
+
 ..\..\ArduinoCore\include\libraries\MT8816/MT8816.h:
 
-..\..\ArduinoCore\include\libraries\FlashStorage_SAMD/FlashAsEEPROM_SAMD.h:
-
-..\..\ArduinoCore\include\libraries\FlashStorage_SAMD/FlashStorage_SAMD.hpp:
-
-..\..\ArduinoCore\include\libraries\FlashStorage_SAMD/FlashStorage_SAMD_Impl.h:
-
-..\..\ArduinoCore\include\libraries\FlashStorage_SAMD/FlashStorage_SAMD21.h:
-
 ..\..\ArduinoCore\include\libraries\saturno/wiring_saturno.h:
+
+..\..\ArduinoCore\include\libraries\saturno/wireless_saturno.h:
