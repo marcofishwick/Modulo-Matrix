@@ -13,7 +13,7 @@
 	#define RF24_SPI_SPEED 8000000
 #endif
 
-RF24 wireless(WIRELESS_CE, WIRELESS_nCSN, RF24_SPI_SPEED);
+RF24 radio(WIRELESS_CE, WIRELESS_nCSN, RF24_SPI_SPEED);
 
 uint8_t addrTx[16];
 
@@ -71,32 +71,32 @@ void startWireless(char wirelessMode,char channel){
 	byte addressTX[6] =  "peice"; //#saudades
 	byte addressRX[6] =  "peic3"; //#saudades
 	
-	wireless.begin();
-	wireless.setDataRate(RF24_2MBPS);
-	wireless.setPALevel(RF24_PA_MAX);
-	if(channel==0xFF) wireless.setChannel(88); //Exceção de canal pro Módulo!
-	else wireless.setChannel(89+(channel*6)); //de 88 até 125 (8 possíveis opções e 125 é o valor max)
-	wireless.setRetries(1,5);
+	radio.begin();
+	radio.setDataRate(RF24_2MBPS);
+	radio.setPALevel(RF24_PA_MAX);
+	if(channel==0xFF) radio.setChannel(88); //Exceção de canal pro Módulo!
+	else radio.setChannel(89+(channel*6)); //de 88 até 125 (8 possíveis opções e 125 é o valor max)
+	radio.setRetries(1,5);
 	if(wirelessMode==MASTER){
-		wireless.setAutoAck(true);
+		radio.setAutoAck(true);
 		}else{
-		wireless.setAutoAck(false);
+		radio.setAutoAck(false);
 	}
-	wireless.enableDynamicAck();
-	wireless.enableDynamicPayloads();
+	radio.enableDynamicAck();
+	radio.enableDynamicPayloads();
 	if(wirelessMode==MASTER){
-		wireless.openReadingPipe(0,addressTX); //Abrindo pipes de recepção e escrita, primeiro abrir READING e DEPOIS WRITING!
-		wireless.openWritingPipe(addressRX);
+		radio.openReadingPipe(0,addressTX); //Abrindo pipes de recepção e escrita, primeiro abrir READING e DEPOIS WRITING!
+		radio.openWritingPipe(addressRX);
 	}
 	if(wirelessMode==SLAVE){
-		wireless.openReadingPipe(0,addressRX); //Abrindo pipes de recepção e escrita, primeiro abrir READING e DEPOIS WRITING!
-		wireless.openWritingPipe(addressTX);
+		radio.openReadingPipe(0,addressRX); //Abrindo pipes de recepção e escrita, primeiro abrir READING e DEPOIS WRITING!
+		radio.openWritingPipe(addressTX);
 	}
-	wireless.startListening();
+	radio.startListening();
 }
 
 void closeWireless(void){
-	wireless.stopListening();
+	radio.stopListening();
 }
 
 //Sync Protocolo:
@@ -120,16 +120,16 @@ char wirelessWaitingSync(char wirelessMode,char channel){
 		for(i=0;i<16;i++){
 			wirelessCommVector[i+2]=addrTx[i];
 		}
-		wireless.stopListening();
-		wireless.write(wirelessCommVector,18);
+		radio.stopListening();
+		radio.write(wirelessCommVector,18);
 		delayMicroseconds(500);
-		wireless.startListening();
+		radio.startListening();
 		timeoutTimer=millis();
 		while(millis()-timeoutTimer<40){
-			if(wireless.available()){
+			if(radio.available()){
 				timeoutTimer=0; //Zera condição do while.
-				numBytes = wireless.getDynamicPayloadSize();
-				wireless.read(wirelessCommVector,numBytes);
+				numBytes = radio.getDynamicPayloadSize();
+				radio.read(wirelessCommVector,numBytes);
 				if(wirelessCommVector[0]==channel && wirelessCommVector[1]==0xF9){ 	//se recebi resposta de sync do slave
 					counter=0;
 					for(i=0;i<16;i++){
@@ -141,10 +141,10 @@ char wirelessWaitingSync(char wirelessMode,char channel){
 						delay(10); //Esperando Slave ficar de boas pra ouvir!
 						wirelessCommVector[0]=channel;
 						wirelessCommVector[1]=0xFA;
-						wireless.stopListening();
-						wireless.write(wirelessCommVector,2);
+						radio.stopListening();
+						radio.write(wirelessCommVector,2);
 						delayMicroseconds(500);
-						wireless.startListening();
+						radio.startListening();
 						return 1; //Sucesso no Sync!
 					}
 				}
@@ -153,10 +153,10 @@ char wirelessWaitingSync(char wirelessMode,char channel){
 	}
 	
 	if(wirelessMode==SLAVE){
-		if(wireless.available()){
-			wireless.setAutoAck(true); //Slave
-			uint8_t numBytes = wireless.getDynamicPayloadSize();
-			wireless.read(wirelessCommVector,numBytes);
+		if(radio.available()){
+			radio.setAutoAck(true); //Slave
+			uint8_t numBytes = radio.getDynamicPayloadSize();
+			radio.read(wirelessCommVector,numBytes);
 			if(wirelessCommVector[0]==channel && wirelessCommVector[1]==0xF8){
 				for(i=0;i<16;i++){
 					addrTx[i]=wirelessCommVector[i+2];
@@ -164,24 +164,24 @@ char wirelessWaitingSync(char wirelessMode,char channel){
 				wirelessCommVector[0]=channel;
 				wirelessCommVector[1]=0xF9;
 				delay(10); //Esperando Master terminar envio dado que não irá receber ACK dos Slaves. (Afetado pelo SetRetries e MBPS)
-				wireless.stopListening();
-				wireless.write(wirelessCommVector,18);
+				radio.stopListening();
+				radio.write(wirelessCommVector,18);
 				delayMicroseconds(500);
-				wireless.startListening();
+				radio.startListening();
 				timeoutTimer=millis();
 				while(millis()-timeoutTimer<40){
-					if(wireless.available()){
+					if(radio.available()){
 						timeoutTimer=0;
-						numBytes = wireless.getDynamicPayloadSize();
-						wireless.read(wirelessCommVector,numBytes);
+						numBytes = radio.getDynamicPayloadSize();
+						radio.read(wirelessCommVector,numBytes);
 						if(wirelessCommVector[0]==channel && wirelessCommVector[1]==0xFA){	//se recebi confirmação de sync master
-							wireless.setAutoAck(false); //Slave
+							radio.setAutoAck(false); //Slave
 							return 1; //Success!
 						}
 					}
 				}
 			}
-			wireless.setAutoAck(false); //Slave
+			radio.setAutoAck(false); //Slave
 		}
 	}
 	return 0;
@@ -200,10 +200,10 @@ char moduleWaitingSync(void){
 	uint32_t timeoutTimer=0;
 	uint8_t numBytes=0;
 	
-	if(wireless.available()){
-		wireless.setAutoAck(true); //Slave
-		uint8_t numBytes = wireless.getDynamicPayloadSize();
-		wireless.read(wirelessCommVector,numBytes);
+	if(radio.available()){
+		radio.setAutoAck(true); //Slave
+		uint8_t numBytes = radio.getDynamicPayloadSize();
+		radio.read(wirelessCommVector,numBytes);
 		if(wirelessCommVector[1]==0xF8){
 			moduleTempWirelessChannel=wirelessCommVector[0];
 			for(i=0;i<16;i++){
@@ -212,24 +212,24 @@ char moduleWaitingSync(void){
 			wirelessCommVector[0]=moduleTempWirelessChannel;
 			wirelessCommVector[1]=0xF9;
 			delay(10); //Esperando Master terminar envio dado que não irá receber ACK dos Slaves. (Afetado pelo SetRetries e MBPS)
-			wireless.stopListening();
-			wireless.write(wirelessCommVector,18);
+			radio.stopListening();
+			radio.write(wirelessCommVector,18);
 			delayMicroseconds(500);
-			wireless.startListening();
+			radio.startListening();
 			timeoutTimer=millis();
 			while(millis()-timeoutTimer<40){
-				if(wireless.available()){
+				if(radio.available()){
 					timeoutTimer=0;
-					numBytes = wireless.getDynamicPayloadSize();
-					wireless.read(wirelessCommVector,numBytes);
+					numBytes = radio.getDynamicPayloadSize();
+					radio.read(wirelessCommVector,numBytes);
 					if(wirelessCommVector[0]==moduleTempWirelessChannel && wirelessCommVector[1]==0xFA){	//se recebi confirmação de sync master
-						wireless.setAutoAck(false); //Slave
+						radio.setAutoAck(false); //Slave
 						return 1; //Success!
 					}
 				}
 			}
 		}
-		wireless.setAutoAck(false); //Slave
+		radio.setAutoAck(false); //Slave
 	}
 	return 0;
 }
@@ -252,13 +252,13 @@ void wirelessSendData(char *wirelessBuffer,char wirelessMode,char channel,char h
 			wirelessCommVector[i+17]=wirelessBuffer[i];
 		}
 
-		wireless.stopListening();
+		radio.stopListening();
 		if(wirelessMode>0){
-			if(wirelessMode==SLAVE) wireless.setAutoAck(true); //Slave
-			wireless.write(wirelessCommVector,17+howManyBytes);
-			if(wirelessMode==SLAVE) wireless.setAutoAck(false); //Slave
+			if(wirelessMode==SLAVE) radio.setAutoAck(true); //Slave
+			radio.write(wirelessCommVector,17+howManyBytes);
+			if(wirelessMode==SLAVE) radio.setAutoAck(false); //Slave
 		}
-		wireless.startListening();
+		radio.startListening();
 	}
 }
 
@@ -267,9 +267,9 @@ bool wirelessReceiveData(char *wirelessBuffer,char wirelessMode,char channel){
 	char counter=0,i=0;
 	
 	if(wirelessMode>0){
-		if(wireless.available()){
-			uint8_t numBytes = wireless.getDynamicPayloadSize();
-			wireless.read(wirelessCommVector,numBytes);
+		if(radio.available()){
+			uint8_t numBytes = radio.getDynamicPayloadSize();
+			radio.read(wirelessCommVector,numBytes);
 			if(wirelessCommVector[0]==(channel+0xE0)){ //Primeira Vez.
 				for(i=0;i<16;i++){
 					if(addrTx[i]==wirelessCommVector[i+1]){
@@ -290,7 +290,7 @@ bool wirelessReceiveData(char *wirelessBuffer,char wirelessMode,char channel){
 
 void ignoraWireless(void){
 	char wirelessCommVector[32]={0};
-	if(wireless.available()){
-		wireless.read(wirelessCommVector,32);
+	if(radio.available()){
+		radio.read(wirelessCommVector,32);
 	}
 }

@@ -106,12 +106,12 @@ uint8_t wirelessChannel=0;
 uint16_t i=0,j=0,k=0;
 
 void setup(){
-	//EEPROM.setStorage(&my_eeprom_storage);
+	EEPROM.setStorage(&my_eeprom_storage);
 	connectPin(PIN_LED_RED,OUTPUT,HIGH);
 	connectPin(PIN_LED_BLUE,OUTPUT,LOW);
 	
-	//wirelessChannel=EEPROM.read(WIRELESS_CHANNEL_MEMORY_OFFSET);
-	//startWireless(2,0); //Slave e canal
+	wirelessChannel=EEPROM.read(WIRELESS_CHANNEL_MEMORY_OFFSET);
+	startWireless(WIRELESS_SLAVE,wirelessChannel); //Slave e canal
 
 	button0.begin();
 	button1.begin();
@@ -121,23 +121,22 @@ void loop(){
 	button0.read();
 	button1.read();
 	
-	if(button0.pressedFor(2000) || button1.pressedFor(2000)){
+	if(tryingToSync==0 && (button0.pressedFor(1000) || button1.pressedFor(1000)) ){
 		tryingToSync=1;
 		ledFlipAux=0;
 		closeWireless();
-		//startWireless(WIRELESS_SLAVE,EXCLUSIVE_MODULE_SYNC_CHANNEL);
+		startWireless(WIRELESS_SLAVE,EXCLUSIVE_MODULE_SYNC_CHANNEL);
 	}
-	
-	/*if(tryingToSync){ //Estou tentando Syncar.
+	if(tryingToSync){ //Estou tentando Syncar.
 		if(tryingToSync==1){
 			if(millis()-tryingToSyncTimer>500){
 				tryingToSyncTimer=millis();
 				syncCounter++;
 				ledFlipAux^=1;
 				if(ledFlipAux){
-					setLED(RED);
-				}else{
 					setLED(BLUE);
+				}else{
+					setLED(RED);
 				}
 			}
 			if(moduleWaitingSync()){
@@ -150,6 +149,18 @@ void loop(){
 				EEPROM.commit();
 				tryingToSync=2; //Syncou
 				tryingToSyncTimer=millis();
+				setLED(OFF);
+				delay(160);
+				setLED(PURPLE);
+				delay(160);
+				setLED(OFF);
+				delay(160);
+				setLED(PURPLE);
+				delay(160);
+				setLED(OFF);
+				delay(160);
+				setLED(PURPLE);
+				tryingToSync=0;
 			}
 			if(syncCounter==20){
 				tryingToSync=2; //Falhou Sync
@@ -159,7 +170,7 @@ void loop(){
 			}
 		}
 		if(tryingToSync==2){
-			setLED(OFF);
+			/*setLED(OFF);
 			delay(200);
 			setLED(BLUE);
 			delay(100);
@@ -169,10 +180,10 @@ void loop(){
 			delay(100);
 			setLED(RED);
 			delay(100);
-			setLED(PURPLE);
+			setLED(PURPLE);*/
 			tryingToSync=0;
 		}
-	}*/
+	}
 	
 		
 	
