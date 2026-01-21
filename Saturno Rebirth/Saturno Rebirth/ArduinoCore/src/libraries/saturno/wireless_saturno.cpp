@@ -188,9 +188,14 @@ char wirelessWaitingSync(char wirelessMode,char channel){
 }
 
 char moduleTempWirelessChannel=0;
+char whichModuleSouEu=0;
 
 char getWirelessChannel(void){
 	return moduleTempWirelessChannel;
+}
+
+char getWhichModuleAmI(void){
+	return whichModuleSouEu;
 }
 
 //A ideia é ir para outro canal, e fazer o sync!
@@ -209,6 +214,7 @@ char moduleWaitingSync(void){
 			for(i=0;i<16;i++){
 				addrTx[i]=wirelessCommVector[i+2];
 			}
+			whichModuleSouEu=wirelessCommVector[18];
 			wirelessCommVector[0]=moduleTempWirelessChannel;
 			wirelessCommVector[1]=0xF9;
 			delay(10); //Esperando Master terminar envio dado que não irá receber ACK dos Slaves. (Afetado pelo SetRetries e MBPS)
@@ -233,8 +239,6 @@ char moduleWaitingSync(void){
 	}
 	return 0;
 }
-
-
 
 
 //Send Protocolo:
@@ -262,6 +266,33 @@ void wirelessSendData(char *wirelessBuffer,char wirelessMode,char channel,char h
 	}
 }
 
+//Send Protocolo:
+//Mestre Envia: 0xA0+canal + AddrTx -> Módulo 1
+//Mestre Envia: 0xB0+canal + AddrTx -> Módulo 2
+void wirelessModuleSendData(char *wirelessBuffer,char wirelessMode,char channel,char howManyBytes,char whichModule){
+	char wirelessCommVector[32]={0};
+	char i=0;
+	
+	if(wirelessMode>0){
+		if(whichModule==0) wirelessCommVector[0]=channel + 0xA0;
+		if(whichModule==1) wirelessCommVector[0]=channel + 0xB0;
+		for(i=0;i<16;i++){
+			wirelessCommVector[i+1]=addrTx[i];
+		}
+		for(i=0;i<howManyBytes;i++){
+			wirelessCommVector[i+17]=wirelessBuffer[i];
+		}
+		radio.stopListening();
+		
+		if(wirelessMode>0){
+			if(wirelessMode==SLAVE) radio.setAutoAck(true); //Slave
+			radio.write(wirelessCommVector,17+howManyBytes);
+			if(wirelessMode==SLAVE) radio.setAutoAck(false); //Slave
+		}
+		radio.startListening();
+	}
+}
+
 bool wirelessReceiveData(char *wirelessBuffer,char wirelessMode,char channel){
 	char wirelessCommVector[32]={0};
 	char counter=0,i=0;
@@ -271,6 +302,33 @@ bool wirelessReceiveData(char *wirelessBuffer,char wirelessMode,char channel){
 			uint8_t numBytes = radio.getDynamicPayloadSize();
 			radio.read(wirelessCommVector,numBytes);
 			if(wirelessCommVector[0]==(channel+0xE0)){ //Primeira Vez.
+				for(i=0;i<16;i++){
+					if(addrTx[i]==wirelessCommVector[i+1]){
+						counter++;
+						if(counter==16){ //DeuMatch.
+							for(i=0;i<15;i++){
+								wirelessBuffer[i]=wirelessCommVector[i+17];
+							}
+							return 1; //Código de mensagem no padrão MIDI.
+						}
+					}
+				}
+			}
+		}
+	}
+	return 0;
+}
+
+
+bool wirelessModuleReceiveData(char *wirelessBuffer,char wirelessMode,char channel, char whichModule){
+	char wirelessCommVector[32]={0};
+	char counter=0,i=0;
+	
+	if(wirelessMode>0){
+		if(radio.available()){
+			uint8_t numBytes = radio.getDynamicPayloadSize();
+			radio.read(wirelessCommVector,numBytes);
+			if(	(wirelessCommVector[0]==(channel+0xA0) && whichModule==0) || (wirelessCommVector[0]==(channel+0xB0) && whichModule==1)	){ //Primeira Vez.
 				for(i=0;i<16;i++){
 					if(addrTx[i]==wirelessCommVector[i+1]){
 						counter++;

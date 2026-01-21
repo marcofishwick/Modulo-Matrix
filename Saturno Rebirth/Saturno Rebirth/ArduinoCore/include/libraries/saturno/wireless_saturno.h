@@ -26,11 +26,17 @@ char wirelessWaitingSync(char wirelessMode,char channel);
 
 char getWirelessChannel(void);
 
+char getWhichModuleAmI(void);
+
 char moduleWaitingSync(void);
 
 void wirelessSendData(char *wirelessBuffer,char wirelessMode,char channel,char howManyBytes);
 
+void wirelessModuleSendData(char *wirelessBuffer,char wirelessMode,char channel,char howManyBytes,char whichModule);
+
 bool wirelessReceiveData(char *wirelessBuffer,char wirelessMode,char channel);
+
+bool wirelessModuleReceiveData(char *wirelessBuffer,char wirelessMode,char channel, char whichModule);
 
 void ignoraWireless(void);
 

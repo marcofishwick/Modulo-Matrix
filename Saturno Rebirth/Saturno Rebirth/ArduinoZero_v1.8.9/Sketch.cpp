@@ -86,18 +86,35 @@ void resetAllConnections(void);
 void setLED(int cor);
 
 #define WIRELESS_CHANNEL_MEMORY_OFFSET 0
-#define FIRMWARE_UPDATE_MODE_MEMORY_OFFSET 1 
-#define WIRELESS_RX_ADDRESS_MEMORY_OFFSET 2 //16Bytes
-#define MEMORY_SIZE	(WIRELESS_RX_ADDRESS_MEMORY_OFFSET+16)  
+#define WHICH_MODULE_AM_I_MEMORY_OFFSET 1
+#define FIRMWARE_UPDATE_MODE_MEMORY_OFFSET 2 
+#define WIRELESS_RX_ADDRESS_MEMORY_OFFSET 3 //16Bytes
+#define SLOT_ROUTE_MEMORY_OFFSET (WIRELESS_RX_ADDRESS_MEMORY_OFFSET+16) //16x[2][6][2] 
+#define SLOT_PARALLEL_MEMORY_OFFSET (SLOT_ROUTE_MEMORY_OFFSET+384) //16x[2][6]
+#define SLOT_STEREO_MEMORY_OFFSET (SLOT_PARALLEL_MEMORY_OFFSET+192)
+#define LOOP_POLARITY_MEMORY_OFFSET (SLOT_STEREO_MEMORY_OFFSET+16)
+#define LOOP_CARRYOVER_MEMORY_OFFSET (LOOP_POLARITY_MEMORY_OFFSET+1)
+
+#define MEMORY_SIZE	(LOOP_CARRYOVER_MEMORY_OFFSET+1)  
 
 Flash(my_eeprom_storage, MEMORY_SIZE);
 
+char wirelessMidiBuffer[15];
 char rxAddrBuffer[16]={0};
 uint8_t syncCounter=0;
 uint8_t tryingToSync=0;
 uint32_t tryingToSyncTimer=0;
 uint8_t ledFlipAux=0;
 uint8_t wirelessChannel=0;
+uint8_t whichModuleAmI=0;
+
+uint8_t slotRoute[2][6][2]={0};
+uint8_t slotParallel[2][6]={0}; //TipRing Slot
+uint8_t slotStereo=0;
+uint8_t loopCarryOver=0,loopPolarity=0;
+uint8_t loopState[8]={0};
+uint8_t routingPointer=0;
+uint8_t rotaAtual=0;
 
 #define WIRELESS_SLAVE 2
 #define EXCLUSIVE_MODULE_SYNC_CHANNEL 0xFF
@@ -112,14 +129,102 @@ void setup(){
 	
 	wirelessChannel=EEPROM.read(WIRELESS_CHANNEL_MEMORY_OFFSET);
 	startWireless(WIRELESS_SLAVE,wirelessChannel); //Slave e canal
+	
+	whichModuleAmI=EEPROM.read(WHICH_MODULE_AM_I_MEMORY_OFFSET);
 
 	button0.begin();
 	button1.begin();
+	
+	getRxAddr(rxAddrBuffer);
 }
 
 void loop(){
 	button0.read();
 	button1.read();
+	
+	if(tryingToSync==0){
+		if(wirelessModuleReceiveData(wirelessMidiBuffer,WIRELESS_SLAVE,wirelessChannel,whichModuleAmI)){
+			switch (wirelessMidiBuffer[0]) {
+				case 0xD0: // Recebi um preset chamando determinado roteamento e indicação de quais loops devo ligar.
+					rotaAtual = wirelessMidiBuffer[1];
+					for(i=0;i<8;i++){
+						loopState[i] = bool(wirelessMidiBuffer[i+2]); 
+					}//melhorar isso daqui.
+					//Mexeu aqui, carrega os trem sô.
+				break;
+
+				case 0xD1: // Recebi as configurações do modulo
+					EEPROM.write(LOOP_POLARITY_MEMORY_OFFSET,wirelessMidiBuffer[1]);
+					EEPROM.write(LOOP_CARRYOVER_MEMORY_OFFSET,wirelessMidiBuffer[2]);
+				break;
+
+				case 0xD2: // Aqui eu recebo toda a matriz.
+					routingPointer = wirelessMidiBuffer[1];
+					EEPROM.write(SLOT_STEREO_MEMORY_OFFSET+routingPointer,wirelessMidiBuffer[2]);
+					for (i=0;i<12;i++) {
+						EEPROM.write(SLOT_PARALLEL_MEMORY_OFFSET+i+routingPointer*12,wirelessMidiBuffer[i+3]);
+					}
+				break;
+
+				case 0xD3: // Aqui eu recebo toda a matriz.
+					routingPointer = wirelessMidiBuffer[1];
+					for (i=0;i<12;i++) {
+						EEPROM.write(SLOT_ROUTE_MEMORY_OFFSET+i+routingPointer*24,wirelessMidiBuffer[i+2]);
+					}
+					//Aqui é um bom lugar pra verificar se houve atualização na rotaAtual e atualizar o som.
+				break;
+
+				case 0xD4: // Aqui eu recebo toda a matriz.
+					routingPointer = wirelessMidiBuffer[1];
+					for (i=0;i<12;i++) {
+						EEPROM.write(SLOT_ROUTE_MEMORY_OFFSET+i+12+routingPointer*24,wirelessMidiBuffer[i+2]);
+					}
+				break;
+
+				case 0xD5: // Aqui eu retorno toda a matriz.
+					routingPointer = wirelessMidiBuffer[1];
+					wirelessMidiBuffer[0]=0xD2;
+					wirelessMidiBuffer[1]=routingPointer;
+					wirelessMidiBuffer[2]=EEPROM.read(SLOT_STEREO_MEMORY_OFFSET+routingPointer);
+					for (i=0;i<12;i++) {
+						wirelessMidiBuffer[i+3]=EEPROM.read(SLOT_PARALLEL_MEMORY_OFFSET+i+routingPointer*12);
+					}
+					delay(5); //Precisa desse maldito delay.
+					wirelessModuleSendData(wirelessMidiBuffer, WIRELESS_SLAVE, wirelessChannel, 15, whichModuleAmI);
+					
+					wirelessMidiBuffer[0]=0xD3;
+					wirelessMidiBuffer[1]=routingPointer;
+					for (i=0;i<12;i++) {
+						wirelessMidiBuffer[i+2]=EEPROM.read(SLOT_ROUTE_MEMORY_OFFSET+i+routingPointer*24);
+					}
+					wirelessModuleSendData(wirelessMidiBuffer, WIRELESS_SLAVE, wirelessChannel, 14, whichModuleAmI);
+
+					wirelessMidiBuffer[0] = 0xD4;
+					wirelessMidiBuffer[1] = routingPointer;
+					for (i=0;i<12;i++) {
+						wirelessMidiBuffer[i+2]=EEPROM.read(SLOT_ROUTE_MEMORY_OFFSET+i+12+routingPointer*24);
+					}
+					wirelessModuleSendData(wirelessMidiBuffer, WIRELESS_SLAVE, wirelessChannel, 14, whichModuleAmI);
+				break;
+
+				case 0xD6: // Aqui eu retorno toda a config.
+					wirelessMidiBuffer[0] = 0xD1; // Recebi as configurações do modulo
+					wirelessMidiBuffer[1] = EEPROM.read(LOOP_POLARITY_MEMORY_OFFSET);
+					wirelessMidiBuffer[2] = EEPROM.read(LOOP_CARRYOVER_MEMORY_OFFSET);
+					delay(5); //Precisa desse maldito delay.
+					wirelessModuleSendData(wirelessMidiBuffer, WIRELESS_SLAVE, wirelessChannel, 3, whichModuleAmI);
+				break;
+
+				case 0xD7: // Save
+					EEPROM.commit();
+				break;
+				
+				case 0xD8: //Erase Memory without Commit
+					EEPROM.limpaRamDaEEPROM(); //Abort MIDI EEPROM.write() without Commit!
+				break;
+			}
+		}
+	}
 	
 	if(tryingToSync==0 && (button0.pressedFor(1000) || button1.pressedFor(1000)) ){
 		tryingToSync=1;
@@ -133,16 +238,15 @@ void loop(){
 				tryingToSyncTimer=millis();
 				syncCounter++;
 				ledFlipAux^=1;
-				if(ledFlipAux){
-					setLED(BLUE);
-				}else{
-					setLED(RED);
-				}
+				if(ledFlipAux) setLED(BLUE);
+				else setLED(RED);
 			}
 			if(moduleWaitingSync()){
-				wirelessChannel=getWirelessChannel();
-				EEPROM.write(WIRELESS_CHANNEL_MEMORY_OFFSET,wirelessChannel);
+				wirelessChannel=getWirelessChannel(); //Pegando o canal wireless que devo trabalhar!
+				whichModuleAmI=getWhichModuleAmI(); //Pegando que módulo eu sou (o 1 ou o 2)
 				getRxAddr(rxAddrBuffer);
+				EEPROM.write(WIRELESS_CHANNEL_MEMORY_OFFSET,wirelessChannel);
+				EEPROM.write(WHICH_MODULE_AM_I_MEMORY_OFFSET,whichModuleAmI);
 				for(i=0;i<16;i++){
 					EEPROM.write(WIRELESS_RX_ADDRESS_MEMORY_OFFSET+i,rxAddrBuffer[i]);
 				}
@@ -160,28 +264,17 @@ void loop(){
 				setLED(OFF);
 				delay(160);
 				setLED(PURPLE);
-				tryingToSync=0;
 			}
 			if(syncCounter==20){
 				tryingToSync=2; //Falhou Sync
 				tryingToSyncTimer=millis();
-				
 				setLED(RED);
 			}
-		}
-		if(tryingToSync==2){
-			/*setLED(OFF);
-			delay(200);
-			setLED(BLUE);
-			delay(100);
-			setLED(RED);
-			delay(100);
-			setLED(BLUE);
-			delay(100);
-			setLED(RED);
-			delay(100);
-			setLED(PURPLE);*/
-			tryingToSync=0;
+			if(tryingToSync==2){
+				closeWireless();
+				startWireless(WIRELESS_SLAVE,wirelessChannel); //Voltando o módulo wireless pro canal correto.
+				tryingToSync=0;
+			}
 		}
 	}
 	
