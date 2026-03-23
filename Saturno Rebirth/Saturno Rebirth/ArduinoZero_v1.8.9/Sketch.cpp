@@ -52,27 +52,35 @@ enum{
 	OUT8
 };
 
+#define STEREO_ALWAYS 6
+#define STEREO_SLOT6 5
+#define STEREO_SLOT5 4
+#define STEREO_SLOT4 3
+#define STEREO_SLOT3 2
+#define STEREO_SLOT2 1
+#define STEREO_OFF 0
 
-#define INPUT_L			IN0
-#define INPUT_R			IN1
-#define RETURN_A_L		IN2
-#define RETURN_A_R		IN3
-#define RETURN_B_L		IN4
-#define RETURN_B_R		IN5
-#define RETURN_C_L		IN6
-#define RETURN_C_R		IN7
-#define RETURN_D_L		IN8
-#define RETURN_D_R		IN9
-#define SEND_A_L		OUT0
-#define SEND_A_R		OUT1
-#define SEND_B_L		OUT2
-#define SEND_B_R		OUT3
-#define SEND_C_L		OUT4
-#define SEND_C_R		OUT5
-#define SEND_D_L		OUT6
-#define SEND_D_R		OUT7
-#define OUTPUT_L		OUT8
-#define OUTPUT_R		OUT9
+
+#define INPUT_L		IN0
+#define INPUT_R		IN1
+#define INPUT_A1	IN2
+#define INPUT_A2	IN3
+#define INPUT_B1	IN4
+#define INPUT_B2	IN5
+#define INPUT_C1	IN6
+#define INPUT_C2	IN7
+#define INPUT_D1	IN8
+#define INPUT_D2	IN9
+#define OUTPUT_A1	OUT0
+#define OUTPUT_A2	OUT1
+#define OUTPUT_B1	OUT2
+#define OUTPUT_B2	OUT3
+#define OUTPUT_C1	OUT4
+#define OUTPUT_C2	OUT5
+#define OUTPUT_D1	OUT6
+#define OUTPUT_D2	OUT7
+#define OUTPUT_L	OUT8
+#define OUTPUT_R	OUT9
 
 
 // Definições para facilitar a leitura no código
@@ -83,6 +91,9 @@ enum{
 
 void setConnection(uint8_t input, uint8_t output, bool state);
 void resetAllConnections(void);
+void processConnections(void);
+uint8_t returnOutput(uint8_t variable);
+uint8_t returnInput(uint8_t variable);
 void setLED(int cor);
 
 #define WIRELESS_CHANNEL_MEMORY_OFFSET 0
@@ -136,21 +147,32 @@ void setup(){
 	button1.begin();
 	
 	getRxAddr(rxAddrBuffer);
+	
+	resetAllConnections(); //Resetando conexões do MT8816
 }
 
 void loop(){
 	button0.read();
 	button1.read();
 	
-	if(tryingToSync==0){
+	if(tryingToSync==0){ //Estrutura principal de comunicação.
 		if(wirelessModuleReceiveData(wirelessMidiBuffer,WIRELESS_SLAVE,wirelessChannel,whichModuleAmI)){
 			switch (wirelessMidiBuffer[0]) {
 				case 0xD0: // Recebi um preset chamando determinado roteamento e indicação de quais loops devo ligar.
 					rotaAtual = wirelessMidiBuffer[1];
 					for(i=0;i<8;i++){
 						loopState[i] = bool(wirelessMidiBuffer[i+2]); 
-					}//melhorar isso daqui.
-					//Mexeu aqui, carrega os trem sô.
+					}
+					
+					
+					slotStereo=EEPROM.read(SLOT_STEREO_MEMORY_OFFSET+rotaAtual); //Preenchendo o slotStereo.
+					for(i=0;i<12;i++) slotParallel[i/6][i%6]=EEPROM.read(SLOT_PARALLEL_MEMORY_OFFSET+i+rotaAtual*12); //Preenchendo o slotParallel.
+					for(i=0;i<24;i++) slotRoute[i/12][i/2][i%2] = EEPROM.read(SLOT_ROUTE_MEMORY_OFFSET+i+rotaAtual*24); //Preenchendo o slotRoute.
+					
+					resetAllConnections(); //Resetando conexões, provável que você vá precisar tirar isso daqui. Por hora, afim de testes.
+					processConnections();
+					
+				
 				break;
 
 				case 0xD1: // Recebi as configurações do modulo
@@ -225,6 +247,10 @@ void loop(){
 			}
 		}
 	}
+	
+	
+	
+	
 	
 	if(tryingToSync==0 && (button0.pressedFor(1000) || button1.pressedFor(1000)) ){
 		tryingToSync=1;
@@ -330,8 +356,121 @@ void resetAllConnections(){	//necessário reset manual porque fixamos GND no pino
 	
 }
 
+void processConnections(){
+	uint8_t tempLine1=9; //É 9 devido a função de returnInput e returnOutput.
+	uint8_t tempLine2=9;
+	uint8_t tempLine3=9;
+	uint8_t tempLine4=9;
+	
+	//Slot 1
+	if(slotRoute[0][0][0]){ //Linha 1
+		setConnection(INPUT_L,returnOutput(slotRoute[0][0][0]),true);
+		tempLine1=slotRoute[0][0][0];
+	}
+	if(slotRoute[0][0][1]){ //Linha 2
+		setConnection(INPUT_L,returnOutput(slotRoute[0][0][1]),true);
+		tempLine2=slotRoute[0][0][1];
+	}
+	if(slotStereo==STEREO_ALWAYS){
+		tempLine3=10; //É a única maneira de conectar o INPUT_R em algo, e pode ser o caso de não ter nada no SlotRoute, ai passo o INPUT_R pro temp.
+		tempLine4=10;
+		if(slotRoute[1][0][0]){  //Linha 3
+			setConnection(INPUT_R,returnOutput(slotRoute[1][0][0]),true);
+			tempLine3=slotRoute[1][0][0];
+		}
+		if(slotRoute[1][0][1]){ //Linha 4
+			setConnection(INPUT_R,returnOutput(slotRoute[1][0][1]),true);
+			tempLine4=slotRoute[1][0][1];
+		}
+	}
+	
+	//Slot2
+	if(slotRoute[0][1][0]){ //Linha 1
+		if(slotParallel[0][0]){ //Se o anterior for paralelo
+			setConnection(returnInput(tempLine1),returnOutput(slotRoute[0][1][0]),true);
+		}else{
+			setConnection(returnInput(tempLine2),returnOutput(slotRoute[0][1][0]),true);
+		}
+		tempLine1=slotRoute[0][1][0];
+	}
+	
+	if(slotRoute[0][1][1]){ //Linha 2
+		if(slotParallel[0][1]){ //Se o slot 2 for paralelo.
+			setConnection(returnInput(tempLine2),returnOutput(slotRoute[0][1][1]),true);
+		}else{ //Slot2 não é paralelo
+			if(slotParallel[0][0]){ ////Se o slot anterior for paralelo.
+				setConnection(returnInput(tempLine2),returnOutput(slotRoute[0][1][1]),true);
+				setConnection(returnInput(tempLine1),returnOutput(slotRoute[0][1][1]),true);
+			}else{
+				setConnection(returnInput(tempLine2),returnOutput(slotRoute[0][1][1]),true);
+			}
+		}
+		tempLine2=slotRoute[0][1][1];
+	}
+	
+	if(slotStereo=STEREO_ALWAYS){ //Aqui é tipo a mesma coisa, porque já foi aberto anteriormente sacou?
+		if(slotRoute[1][1][0]){ //Linha 3
+			if(slotParallel[1][0]){ //Se o anterior for paralelo
+				setConnection(returnInput(tempLine3),returnOutput(slotRoute[1][1][0]),true);
+			}else{
+				setConnection(returnInput(tempLine4),returnOutput(slotRoute[1][1][0]),true);
+			}
+			tempLine3=slotRoute[1][1][0];
+		}
+		
+		if(slotRoute[1][1][1]){ //Linha 4
+			if(slotParallel[1][1]){ //Se o slot 2 for paralelo.
+				setConnection(returnInput(tempLine2),returnOutput(slotRoute[1][1][1]),true);
+				}else{ //Slot2 não é paralelo
+				if(slotParallel[1][0]){ ////Se o slot anterior for paralelo.
+					setConnection(returnInput(tempLine4),returnOutput(slotRoute[1][1][1]),true);
+					setConnection(returnInput(tempLine3),returnOutput(slotRoute[1][1][1]),true);
+					}else{
+					setConnection(returnInput(tempLine4),returnOutput(slotRoute[1][1][1]),true);
+				}
+			}
+			tempLine4=slotRoute[1][1][1];
+		}
+	}
+	
+	if(slotStereo=STEREO_SLOT2){ //E aqui é porque está abrindo agora.
+		if(slotParallel[0][0]){
+			if(slotParallel[1][1]){
+				setConnection(returnInput(tempLine4),returnOutput(slotRoute[1][1][1]),true);
+				setConnection(returnInput(tempLine4),returnOutput(slotRoute[1][1][1]),true);
+			}
+		}
+	}
+	
+}
 
+uint8_t returnOutput(uint8_t variable){
+	switch(variable){
+		case 1: return OUTPUT_A1;
+		case 2: return OUTPUT_A2;
+		case 3: return OUTPUT_B1;
+		case 4: return OUTPUT_B2;
+		case 5: return OUTPUT_C1;
+		case 6: return OUTPUT_C2;
+		case 7: return OUTPUT_D1;
+		case 8: return OUTPUT_D2;
+	}
+}
 
+uint8_t returnInput(uint8_t variable){
+	switch(variable){
+		case 1: return INPUT_A1;
+		case 2: return INPUT_A2;
+		case 3: return INPUT_B1;
+		case 4: return INPUT_B2;
+		case 5: return INPUT_C1;
+		case 6: return INPUT_C2;
+		case 7: return INPUT_D1;
+		case 8: return INPUT_D2;
+		case 9: return INPUT_L;
+		case 10: return INPUT_R;
+	}
+}
 
 void setLED(int cor) {
   switch (cor) {
