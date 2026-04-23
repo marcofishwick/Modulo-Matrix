@@ -41,13 +41,11 @@ void MT8816::setState(uint8_t x, uint8_t y, bool state)
     digitalWrite(_pin_ay1, bitRead(y, 1));
     digitalWrite(_pin_ay2, bitRead(y, 2));
 	
-    //delayMicroseconds(10000);
 	
     //digitalWrite(_pin_reset, LOW);
     digitalWrite(_pin_strobe, HIGH);
     digitalWrite(_pin_data, state);
     digitalWrite(_pin_strobe, LOW);
-
 //     if(hasSetCallback)
 //       (*set_callback)() ;
 }

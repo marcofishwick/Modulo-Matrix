@@ -137,18 +137,44 @@ void setup(){
 	EEPROM.setStorage(&my_eeprom_storage);
 	connectPin(PIN_LED_RED,OUTPUT,HIGH);
 	connectPin(PIN_LED_BLUE,OUTPUT,LOW);
+
+	// Configuração dos Pinos de Seleção de Chip (CS / AY3)
+	pinMode(PIN_nAY3,   OUTPUT);
+	pinMode(PIN_AY3,    OUTPUT);
+	digitalWrite(PIN_nAY3, LOW);
+	digitalWrite(PIN_AY3,  LOW);
+	
 	
 	wirelessChannel=EEPROM.read(WIRELESS_CHANNEL_MEMORY_OFFSET);
-	startWireless(WIRELESS_SLAVE,wirelessChannel); //Slave e canal
+	//startWireless(WIRELESS_SLAVE,wirelessChannel); //Slave e canal
 	
 	whichModuleAmI=EEPROM.read(WHICH_MODULE_AM_I_MEMORY_OFFSET);
 
 	button0.begin();
 	button1.begin();
 	
-	getRxAddr(rxAddrBuffer);
+	//getRxAddr(rxAddrBuffer);
 	
 	resetAllConnections(); //Resetando conexões do MT8816
+	
+	//setConnection(IN2,TO_INV0,true);
+	//setConnection(11,OUT0,true);
+	
+	while(1){
+		delay(2000);
+		setConnection(IN0,OUT0,true);
+		setConnection(IN2,OUT8,true);
+		setConnection(IN0,OUT8,false); //bypass
+		
+		
+		delay(2000);
+		setConnection(IN0,OUT8,true); //bypass
+		setConnection(IN0,OUT0,false);
+		setConnection(IN2,OUT8,false);
+		
+	}
+	
+	
 }
 
 void loop(){
@@ -248,10 +274,6 @@ void loop(){
 		}
 	}
 	
-	
-	
-	
-	
 	if(tryingToSync==0 && (button0.pressedFor(1000) || button1.pressedFor(1000)) ){
 		tryingToSync=1;
 		ledFlipAux=0;
@@ -320,7 +342,7 @@ void setConnection(uint8_t input, uint8_t output, bool state){
 			break;
 		case 1:
  			digitalWrite(PIN_nAY3,LOW);	//NOT CS U30
- 			digitalWrite(PIN_AY3,HIGH);		//CS U31
+ 			digitalWrite(PIN_AY3,HIGH);	//CS U31
 			matrix1.setState(output, input%8, state);
 			break;
 	}
@@ -357,90 +379,53 @@ void resetAllConnections(){	//necessário reset manual porque fixamos GND no pino
 }
 
 void processConnections(){
-	uint8_t tempLine1=9; //É 9 devido a função de returnInput e returnOutput.
-	uint8_t tempLine2=9;
-	uint8_t tempLine3=9;
-	uint8_t tempLine4=9;
+	uint8_t tempLine[4]={0};
 	
-	//Slot 1
-	if(slotRoute[0][0][0]){ //Linha 1
-		setConnection(INPUT_L,returnOutput(slotRoute[0][0][0]),true);
-		tempLine1=slotRoute[0][0][0];
-	}
-	if(slotRoute[0][0][1]){ //Linha 2
-		setConnection(INPUT_L,returnOutput(slotRoute[0][0][1]),true);
-		tempLine2=slotRoute[0][0][1];
-	}
-	if(slotStereo==STEREO_ALWAYS){
-		tempLine3=10; //É a única maneira de conectar o INPUT_R em algo, e pode ser o caso de não ter nada no SlotRoute, ai passo o INPUT_R pro temp.
-		tempLine4=10;
-		if(slotRoute[1][0][0]){  //Linha 3
-			setConnection(INPUT_R,returnOutput(slotRoute[1][0][0]),true);
-			tempLine3=slotRoute[1][0][0];
-		}
-		if(slotRoute[1][0][1]){ //Linha 4
-			setConnection(INPUT_R,returnOutput(slotRoute[1][0][1]),true);
-			tempLine4=slotRoute[1][0][1];
-		}
-	}
-	
-	//Slot2
-	if(slotRoute[0][1][0]){ //Linha 1
-		if(slotParallel[0][0]){ //Se o anterior for paralelo
-			setConnection(returnInput(tempLine1),returnOutput(slotRoute[0][1][0]),true);
-		}else{
-			setConnection(returnInput(tempLine2),returnOutput(slotRoute[0][1][0]),true);
-		}
-		tempLine1=slotRoute[0][1][0];
-	}
-	
-	if(slotRoute[0][1][1]){ //Linha 2
-		if(slotParallel[0][1]){ //Se o slot 2 for paralelo.
-			setConnection(returnInput(tempLine2),returnOutput(slotRoute[0][1][1]),true);
-		}else{ //Slot2 não é paralelo
-			if(slotParallel[0][0]){ ////Se o slot anterior for paralelo.
-				setConnection(returnInput(tempLine2),returnOutput(slotRoute[0][1][1]),true);
-				setConnection(returnInput(tempLine1),returnOutput(slotRoute[0][1][1]),true);
-			}else{
-				setConnection(returnInput(tempLine2),returnOutput(slotRoute[0][1][1]),true);
+	// 1. INICIALIZAÇÃO
+	tempLine[0] = 9; // Inicialização com INPUT_L (vide função return Input)
+	tempLine[1] = 9;
+
+
+	for (int i=0;i<6;i++) { 	// 2. MOTOR DE ROTEAMENTO (6 SLOTS)
+		if (slotRoute[0][i][1]) {
+			setConnection(returnInput(tempLine[1]), returnOutput(slotRoute[0][i][1]), true);
+			tempLine[1] = slotRoute[0][i][1];
+			if (slotParallel[0][i] == 0) { //Caso não seja paralelo, atualiza também o templine[0]. E caso seja paralelo, e não tem nada no slot, o templine vem herdade de trás mesmo.
+				setConnection(returnInput(tempLine[0]), returnOutput(slotRoute[0][i][1]), true); //Como não tem paralelo anterior, não tem necessidade de setar a conexão do tempLine[0]
+				tempLine[0] = slotRoute[0][i][1];
 			}
 		}
-		tempLine2=slotRoute[0][1][1];
+
+		if (slotParallel[0][i] && slotRoute[0][i][0]) {
+			setConnection(returnInput(tempLine[0]), returnOutput(slotRoute[0][i][0]), true);
+			tempLine[0] = slotRoute[0][i][0];
+		}
 	}
+
+	// 3. FINALIZAÇÃO 
+	setConnection(returnInput(tempLine[0]), OUTPUT_L, true);
+	setConnection(returnInput(tempLine[1]), OUTPUT_L, true);
 	
-	if(slotStereo=STEREO_ALWAYS){ //Aqui é tipo a mesma coisa, porque já foi aberto anteriormente sacou?
-		if(slotRoute[1][1][0]){ //Linha 3
-			if(slotParallel[1][0]){ //Se o anterior for paralelo
-				setConnection(returnInput(tempLine3),returnOutput(slotRoute[1][1][0]),true);
-			}else{
-				setConnection(returnInput(tempLine4),returnOutput(slotRoute[1][1][0]),true);
-			}
-			tempLine3=slotRoute[1][1][0];
-		}
-		
-		if(slotRoute[1][1][1]){ //Linha 4
-			if(slotParallel[1][1]){ //Se o slot 2 for paralelo.
-				setConnection(returnInput(tempLine2),returnOutput(slotRoute[1][1][1]),true);
-				}else{ //Slot2 não é paralelo
-				if(slotParallel[1][0]){ ////Se o slot anterior for paralelo.
-					setConnection(returnInput(tempLine4),returnOutput(slotRoute[1][1][1]),true);
-					setConnection(returnInput(tempLine3),returnOutput(slotRoute[1][1][1]),true);
-					}else{
-					setConnection(returnInput(tempLine4),returnOutput(slotRoute[1][1][1]),true);
-				}
-			}
-			tempLine4=slotRoute[1][1][1];
+
+
+
+
+/* BACKUP DA LÓGICA MÃE!
+	// --- SLOT 1 ---
+	if (slotRoute[0][0][1]) {
+		setConnection(returnInput(tempLine[1]),returnOutput(slotRoute[0][0][1]),true);
+		tempLine[1] = slotRoute[0][0][1];
+		if(slotParallel==0){ //Caso não seja paralelo, atualiza também o templine[0]. E caso seja paralelo, e não tem nada no slot, o templine vem herdade de trás mesmo.
+			setConnection(returnInput(tempLine[0]),returnOutput(slotRoute[0][0][1]),true); //Como não tem paralelo anterior, não tem necessidade de setar a conexão do tempLine[0]
+			tempLine[0] = slotRoute[0][0][1];
 		}
 	}
+	if (slotParallel[0][0] && slotRoute[0][0][0]) {
+		setConnection(returnInput(tempLine[0]),returnOutput(slotRoute[0][0][0]),true);
+		tempLine[0] = slotRoute[0][0][0];
+	}
+	*/ 
 	
-	if(slotStereo=STEREO_SLOT2){ //E aqui é porque está abrindo agora.
-		if(slotParallel[0][0]){
-			if(slotParallel[1][1]){
-				setConnection(returnInput(tempLine4),returnOutput(slotRoute[1][1][1]),true);
-				setConnection(returnInput(tempLine4),returnOutput(slotRoute[1][1][1]),true);
-			}
-		}
-	}
 	
 }
 
