@@ -63,22 +63,22 @@ enum{
 
 #define INPUT_L		IN0
 #define INPUT_R		IN1
-#define INPUT_A1	IN2
-#define INPUT_A2	IN3
-#define INPUT_B1	IN4
-#define INPUT_B2	IN5
-#define INPUT_C1	IN6
-#define INPUT_C2	IN7
-#define INPUT_D1	IN8
-#define INPUT_D2	IN9
-#define OUTPUT_A1	OUT0
-#define OUTPUT_A2	OUT1
-#define OUTPUT_B1	OUT2
-#define OUTPUT_B2	OUT3
-#define OUTPUT_C1	OUT4
-#define OUTPUT_C2	OUT5
-#define OUTPUT_D1	OUT6
-#define OUTPUT_D2	OUT7
+#define RETURN_A1	IN2
+#define RETURN_A2	IN3
+#define RETURN_B1	IN4
+#define RETURN_B2	IN5
+#define RETURN_C1	IN6
+#define RETURN_C2	IN7
+#define RETURN_D1	IN8
+#define RETURN_D2	IN9
+#define SEND_A1		OUT0
+#define SEND_A2		OUT1
+#define SEND_B1		OUT2
+#define SEND_B2		OUT3
+#define SEND_C1		OUT4
+#define SEND_C2		OUT5
+#define SEND_D1		OUT6
+#define SEND_D2		OUT7
 #define OUTPUT_L	OUT8
 #define OUTPUT_R	OUT9
 
@@ -146,35 +146,55 @@ void setup(){
 	
 	
 	wirelessChannel=EEPROM.read(WIRELESS_CHANNEL_MEMORY_OFFSET);
-	//startWireless(WIRELESS_SLAVE,wirelessChannel); //Slave e canal
+	startWireless(WIRELESS_SLAVE,wirelessChannel); //Slave e canal
 	
 	whichModuleAmI=EEPROM.read(WHICH_MODULE_AM_I_MEMORY_OFFSET);
 
 	button0.begin();
 	button1.begin();
 	
-	//getRxAddr(rxAddrBuffer);
+	getRxAddr(rxAddrBuffer);
 	
 	resetAllConnections(); //Resetando conexões do MT8816
+	setConnection(INPUT_L, OUTPUT_L, true); //Bypass.
+	setConnection(INPUT_R, OUTPUT_R, true);
 	
-	//setConnection(IN2,TO_INV0,true);
-	//setConnection(11,OUT0,true);
-	
-	while(1){
-		delay(2000);
-		setConnection(IN0,OUT0,true);
-		setConnection(IN2,OUT8,true);
-		setConnection(IN0,OUT8,false); //bypass
+	/*while(1){ //Primeiro: Conecta input pro send, e depois os return pro output. Desconecta return do output e depois input do send. E BREAK BEFORE MAKE
+
+	setConnection(INPUT_L, SEND_A1, true);
+	setConnection(INPUT_L, SEND_A2, true);
+	setConnection(RETURN_A1, OUTPUT_L, true);
+	setConnection(RETURN_A2, OUTPUT_L, true);
+
+	connectPin(PIN_LED_RED, OUTPUT, LOW); // LEDs indicando cadeia ativa
+	connectPin(PIN_LED_BLUE, OUTPUT, HIGH);
+
+	while(1);
+
+	delay(3000);
 		
+		//while(1);
+		//
+		//
+		//
+		//setConnection(INPUT_L, SEND_A1, true);
+		//setConnection(RETURN_A1, OUTPUT_L, true);
+		//setConnection(INPUT_L, OUTPUT_L, false);
+		//connectPin(PIN_LED_RED, OUTPUT, HIGH); // LEDs indicando cadeia ativa
+		//connectPin(PIN_LED_BLUE, OUTPUT, LOW);
+		//
+	//
+		//delay(3000);
+		//
+		//setConnection(INPUT_L, OUTPUT_L, true);
+		//setConnection(RETURN_A1, OUTPUT_L, false);
+		//setConnection(INPUT_L, SEND_A1, false);
+		//connectPin(PIN_LED_RED, OUTPUT, LOW);  // LEDs indicando cadeia ativa
+		//connectPin(PIN_LED_BLUE, OUTPUT, HIGH);
+		//
+		//delay(3000);
 		
-		delay(2000);
-		setConnection(IN0,OUT8,true); //bypass
-		setConnection(IN0,OUT0,false);
-		setConnection(IN2,OUT8,false);
-		
-	}
-	
-	
+	}*/
 }
 
 void loop(){
@@ -193,12 +213,10 @@ void loop(){
 					
 					slotStereo=EEPROM.read(SLOT_STEREO_MEMORY_OFFSET+rotaAtual); //Preenchendo o slotStereo.
 					for(i=0;i<12;i++) slotParallel[i/6][i%6]=EEPROM.read(SLOT_PARALLEL_MEMORY_OFFSET+i+rotaAtual*12); //Preenchendo o slotParallel.
-					for(i=0;i<24;i++) slotRoute[i/12][i/2][i%2] = EEPROM.read(SLOT_ROUTE_MEMORY_OFFSET+i+rotaAtual*24); //Preenchendo o slotRoute.
+					for(i=0;i<24;i++) slotRoute[i/12][(i%12)/2][i%2] = EEPROM.read(SLOT_ROUTE_MEMORY_OFFSET+i+rotaAtual*24); //Preenchendo o slotRoute.
 					
 					resetAllConnections(); //Resetando conexões, provável que você vá precisar tirar isso daqui. Por hora, afim de testes.
 					processConnections();
-					
-				
 				break;
 
 				case 0xD1: // Recebi as configurações do modulo
@@ -333,7 +351,7 @@ void loop(){
 void setConnection(uint8_t input, uint8_t output, bool state){
 	
 	uint8_t selectedChip=input/8;
-	
+
 	switch(selectedChip){
 		case 0:
  			digitalWrite(PIN_nAY3,HIGH);	//CS U30
@@ -349,9 +367,7 @@ void setConnection(uint8_t input, uint8_t output, bool state){
 }
 
 void resetAllConnections(){	//necessário reset manual porque fixamos GND no pino RESET
-	
 	uint8_t i, j, selectedChip;
-	
 	for(i=0;i<16;i++){
 		selectedChip=i/8;
 		switch(selectedChip){
@@ -375,19 +391,27 @@ void resetAllConnections(){	//necessário reset manual porque fixamos GND no pino
 				break;
 		}
 	}
-	
 }
 
+
 void processConnections(){
+	char tempLineMustBeSummed=0;
 	uint8_t tempLine[4]={0};
 	
 	// 1. INICIALIZAÇÃO
 	tempLine[0] = 9; // Inicialização com INPUT_L (vide função return Input)
 	tempLine[1] = 9;
 
-
 	for (int i=0;i<6;i++) { 	// 2. MOTOR DE ROTEAMENTO (6 SLOTS)
-		if (slotRoute[0][i][1]) {
+		if(slotStereo>0 && slotStereo<6 && i==6-slotStereo){ //Aqui é quando acontece a abertura estéreo.
+			tempLine[2] = tempLine[0];
+			tempLine[3] = tempLine[1];
+			if(tempLine[1] != tempLine[0]){ //Tem algum paralelo aberto.
+				tempLineMustBeSummed=1; //Vai somar o paralelo pra tirar pro lado R.
+			}
+		}
+		
+		if (slotRoute[0][i][1] && loopState[slotRoute[0][i][1]-1]) { //TempLine1, linha principal do lado L
 			setConnection(returnInput(tempLine[1]), returnOutput(slotRoute[0][i][1]), true);
 			tempLine[1] = slotRoute[0][i][1];
 			if (slotParallel[0][i] == 0) { //Caso não seja paralelo, atualiza também o templine[0]. E caso seja paralelo, e não tem nada no slot, o templine vem herdade de trás mesmo.
@@ -406,52 +430,68 @@ void processConnections(){
 	setConnection(returnInput(tempLine[0]), OUTPUT_L, true);
 	setConnection(returnInput(tempLine[1]), OUTPUT_L, true);
 	
+	
+	// 1. INICIALIZAÇÃO ROTA 2
+	if(slotStereo==0){
+		tempLine[2] = tempLine[0]; 
+		tempLine[3] = tempLine[1];
+	}
+	if(slotStereo==6){
+		tempLine[2] = 10; // Inicialização com INPUT_R (vide função return Input)
+		tempLine[3] = 10;
+	}	
+	
+	for (int i=6-slotStereo;i<6;i++) { 	// 2. MOTOR DE ROTEAMENTO (6 SLOTS) 
+		if (slotRoute[1][i][1]) {
+			setConnection(returnInput(tempLine[3]), returnOutput(slotRoute[1][i][1]), true);
+			if(tempLineMustBeSummed){ //Correção para situação Stereo abrindo em paralelo já existente.
+				setConnection(returnInput(tempLine[2]), returnOutput(slotRoute[1][i][1]), true);
+				tempLineMustBeSummed=0;
+			}
+			tempLine[3] = slotRoute[1][i][1];
+			if (slotParallel[1][i] == 0) { //Caso não seja paralelo, atualiza também o templine[0]. E caso seja paralelo, e não tem nada no slot, o templine vem herdade de trás mesmo.
+				setConnection(returnInput(tempLine[2]), returnOutput(slotRoute[1][i][1]), true); //Como não tem paralelo anterior, não tem necessidade de setar a conexão do tempLine[0]
+				tempLine[2] = slotRoute[1][i][1];
+			}
+		}
 
-
-
-
-/* BACKUP DA LÓGICA MÃE!
-	// --- SLOT 1 ---
-	if (slotRoute[0][0][1]) {
-		setConnection(returnInput(tempLine[1]),returnOutput(slotRoute[0][0][1]),true);
-		tempLine[1] = slotRoute[0][0][1];
-		if(slotParallel==0){ //Caso não seja paralelo, atualiza também o templine[0]. E caso seja paralelo, e não tem nada no slot, o templine vem herdade de trás mesmo.
-			setConnection(returnInput(tempLine[0]),returnOutput(slotRoute[0][0][1]),true); //Como não tem paralelo anterior, não tem necessidade de setar a conexão do tempLine[0]
-			tempLine[0] = slotRoute[0][0][1];
+		if (slotParallel[1][i] && slotRoute[1][i][0]) {
+			setConnection(returnInput(tempLine[2]), returnOutput(slotRoute[1][i][0]), true);
+			tempLine[2] = slotRoute[1][i][0];
 		}
 	}
-	if (slotParallel[0][0] && slotRoute[0][0][0]) {
-		setConnection(returnInput(tempLine[0]),returnOutput(slotRoute[0][0][0]),true);
-		tempLine[0] = slotRoute[0][0][0];
-	}
-	*/ 
 	
+	//OBS: Em relação a abertura stereo quando vindo de um paralelo: Caso não seja paralelo, automaticamente ele já tá juntando os sinais. Caso seja paralelo precisa setar a conexão.
+
+	// 3. FINALIZAÇÃO ROTA 2
+	setConnection(returnInput(tempLine[2]), OUTPUT_R, true);
+	setConnection(returnInput(tempLine[3]), OUTPUT_R, true);
 	
 }
 
 uint8_t returnOutput(uint8_t variable){
 	switch(variable){
-		case 1: return OUTPUT_A1;
-		case 2: return OUTPUT_A2;
-		case 3: return OUTPUT_B1;
-		case 4: return OUTPUT_B2;
-		case 5: return OUTPUT_C1;
-		case 6: return OUTPUT_C2;
-		case 7: return OUTPUT_D1;
-		case 8: return OUTPUT_D2;
+		case 1: return SEND_A1;
+		case 2: return SEND_A2;
+		case 3: return SEND_B1;
+		case 4: return SEND_B2;
+		case 5: return SEND_C1;
+		case 6: return SEND_C2;
+		case 7: return SEND_D1;
+		case 8: return SEND_D2;
 	}
 }
 
 uint8_t returnInput(uint8_t variable){
 	switch(variable){
-		case 1: return INPUT_A1;
-		case 2: return INPUT_A2;
-		case 3: return INPUT_B1;
-		case 4: return INPUT_B2;
-		case 5: return INPUT_C1;
-		case 6: return INPUT_C2;
-		case 7: return INPUT_D1;
-		case 8: return INPUT_D2;
+		case 1: return RETURN_A1;
+		case 2: return RETURN_A2;
+		case 3: return RETURN_B1;
+		case 4: return RETURN_B2;
+		case 5: return RETURN_C1;
+		case 6: return RETURN_C2;
+		case 7: return RETURN_D1;
+		case 8: return RETURN_D2;
 		case 9: return INPUT_L;
 		case 10: return INPUT_R;
 	}
