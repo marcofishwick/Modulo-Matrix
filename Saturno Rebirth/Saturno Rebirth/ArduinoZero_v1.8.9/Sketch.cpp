@@ -95,6 +95,8 @@ void processConnections(void);
 uint8_t returnOutput(uint8_t variable);
 uint8_t returnInput(uint8_t variable);
 void setLED(int cor);
+void getMatrixState();
+void buildMatrixRows();
 
 #define WIRELESS_CHANNEL_MEMORY_OFFSET 0
 #define WHICH_MODULE_AM_I_MEMORY_OFFSET 1
@@ -196,6 +198,10 @@ void setup(){
 		
 	}*/
 }
+
+
+bool matrixState[16][16]; // [output][input]
+volatile uint16_t matrixRows[16];
 
 void loop(){
 	button0.read();
@@ -391,44 +397,143 @@ void resetAllConnections(){	//necessário reset manual porque fixamos GND no pino
 				break;
 		}
 	}
+	getMatrixState(); //For debug.
 }
 
 
 void processConnections(){
-	char tempLineMustBeSummed=0;
+	char tmbsAux=0;
+	char tempLine01MustBeSummed=0;
+	char tempLine23MustBeSummed=0;
 	uint8_t tempLine[4]={0};
+	char parallelIsOpen=0;
+	char parallelTemp0ValidPath=0;
+	char parallelTemp1ValidPath=0;
+	char parallelTemp2ValidPath=0;
+	char parallelTemp3ValidPath=0;
+	char flagEspecial=0;
+	char updateTempline0=0;
+	char updateTempline1=0;
+	char updateTempline2=0;
+	char updateTempline3=0;
+	
 	
 	// 1. INICIALIZAÇÃO
 	tempLine[0] = 9; // Inicialização com INPUT_L (vide função return Input)
 	tempLine[1] = 9;
 
 	for (int i=0;i<6;i++) { 	// 2. MOTOR DE ROTEAMENTO (6 SLOTS)
-		if(slotStereo>0 && slotStereo<6 && i==6-slotStereo){ //Aqui é quando acontece a abertura estéreo.
-			tempLine[2] = tempLine[0];
-			tempLine[3] = tempLine[1];
-			if(tempLine[1] != tempLine[0]){ //Tem algum paralelo aberto.
-				tempLineMustBeSummed=1; //Vai somar o paralelo pra tirar pro lado R.
-			}
+		
+		if(parallelIsOpen==0 && slotParallel[0][i]){ //Algoritmo de identificação de caminhos paralelos válidos
+			parallelIsOpen=1;
+			parallelTemp0ValidPath=0;
+			parallelTemp1ValidPath=0;
 		}
 		
-		if (slotRoute[0][i][1] && loopState[slotRoute[0][i][1]-1]) { //TempLine1, linha principal do lado L
-			setConnection(returnInput(tempLine[1]), returnOutput(slotRoute[0][i][1]), true);
-			tempLine[1] = slotRoute[0][i][1];
-			if (slotParallel[0][i] == 0) { //Caso não seja paralelo, atualiza também o templine[0]. E caso seja paralelo, e não tem nada no slot, o templine vem herdade de trás mesmo.
-				setConnection(returnInput(tempLine[0]), returnOutput(slotRoute[0][i][1]), true); //Como não tem paralelo anterior, não tem necessidade de setar a conexão do tempLine[0]
-				tempLine[0] = slotRoute[0][i][1];
+		if(slotParallel[0][i] && slotRoute[0][i][0] && loopState[slotRoute[0][i][0]-1]==1){ //tempLine0 ligado.
+			parallelTemp0ValidPath=1;
+		}
+		
+		if(slotParallel[0][i] && slotRoute[0][i][1] && loopState[slotRoute[0][i][1]-1]==1){ //tempLine1 ligado.
+			parallelTemp1ValidPath=1;
+		}
+		if(parallelIsOpen && slotParallel[0][i]==0){
+			if(parallelTemp1ValidPath && parallelTemp0ValidPath==0){
+				tempLine[0]=tempLine[1];
+			}
+			if(parallelTemp0ValidPath && parallelTemp1ValidPath==0){
+				tempLine[1]=tempLine[0];
+			}
+			if(parallelTemp0ValidPath && parallelTemp1ValidPath){
+				tempLine01MustBeSummed=1;
+			}
+			parallelIsOpen=0;
+			parallelTemp0ValidPath=0;
+			parallelTemp1ValidPath=0;
+		}
+		
+		if(slotStereo>0 && slotStereo<6 && i==6-slotStereo){ //Aqui é quando acontece a abertura estéreo.
+			if(parallelIsOpen && parallelTemp0ValidPath==0 && parallelTemp1ValidPath==1){
+				tempLine[2] = tempLine[1];
+				tempLine[3] = tempLine[1];
+			}
+			if(parallelIsOpen && parallelTemp1ValidPath==0 && parallelTemp0ValidPath==1){
+				tempLine[2] = tempLine[0];
+				tempLine[3] = tempLine[0];
+			}
+			if(parallelIsOpen && parallelTemp0ValidPath && parallelTemp1ValidPath){ //Tem algum paralelo aberto.
+				tempLine[2] = tempLine[0];
+				tempLine[3] = tempLine[1];
+				tempLine23MustBeSummed=1; //Vai somar o paralelo pra tirar pro lado R.
+				tempLine01MustBeSummed=1;
+				//Caso especial!!!
+				//Acontece com abertura stereo após paralelo válido e com paralelo válido no próx local também.
+				if(slotParallel[0][i] && slotRoute[0][i][1] && loopState[slotRoute[0][i][1]-1]){ //Se tiver um paralelo, após abertura, onde só tem 1 slot ligado, ai precisa corrigir.
+					if(slotRoute[0][i][0]==0 || (slotRoute[0][i][0] && loopState[slotRoute[0][i][0]-1]==0)){
+						flagEspecial=1;
+						//tempLine[0]=tempLine[1];
+					}
+				}
+				if(slotParallel[0][i] && slotRoute[0][i][0] && loopState[slotRoute[0][i][0]-1]){ //Se tiver um paralelo, após abertura, onde só tem 1 slot ligado, ai precisa corrigir.
+					if(slotRoute[0][i][1]==0 || (slotRoute[0][i][1] && loopState[slotRoute[0][i][1]-1]==0)){
+						flagEspecial=2;
+						//tempLine[1]=tempLine[0];
+					}
+				}
+			}
+			if(parallelIsOpen && parallelTemp0ValidPath==0 && parallelTemp1ValidPath==0){
+				tempLine[2] = tempLine[0];
+				tempLine[3] = tempLine[1];
+			}
+			if(parallelIsOpen==0 && tempLine01MustBeSummed){
+				tempLine[2] = tempLine[0];
+				tempLine[3] = tempLine[1];
+				tempLine23MustBeSummed=1; //Vai somar o sinal em paralelo la no lado R.
+			}
+			if(parallelIsOpen==0 && tempLine01MustBeSummed==0){
+				tempLine[2] = tempLine[0];
+				tempLine[3] = tempLine[1];
 			}
 		}
+		if (slotRoute[0][i][1] && loopState[slotRoute[0][i][1]-1]) { //TempLine1, linha principal do lado L
+			setConnection(returnInput(tempLine[1]), returnOutput(slotRoute[0][i][1]), true);
+			updateTempline1=1;
+			if(tempLine01MustBeSummed && slotParallel[0][i]==1){ //Ajuda a fechar corretamente um paralelo antes de outro paralelo, situação bem específica.
+				setConnection(returnInput(tempLine[0]), returnOutput(slotRoute[0][i][1]), true);
+			}
+			if (slotParallel[0][i] == 0) { //Caso não seja paralelo, atualiza também o templine[0]. E caso seja paralelo, e não tem nada no slot, o templine vem herdade de trás mesmo.
+				setConnection(returnInput(tempLine[0]), returnOutput(slotRoute[0][i][1]), true); //Isso ajuda a encerrar caso tenha um paralelo anterior. Caso não tenha, só repete a conexão mesmo.
+				tempLine[0] = slotRoute[0][i][1];
+			}
+			tmbsAux=1; //Auxiliar de fechamento do tempLineMustBeSummed
+		}
+		//There is a valid parallel path? Varre daqui em diante enquanto houver paralelo e procura por algo ligado no path0, se achar é valido, faz nada. Se não achar temp0=temp1.
 
-		if (slotParallel[0][i] && slotRoute[0][i][0]) {
+		if (slotParallel[0][i] && slotRoute[0][i][0] && loopState[slotRoute[0][i][0]-1]) {
 			setConnection(returnInput(tempLine[0]), returnOutput(slotRoute[0][i][0]), true);
-			tempLine[0] = slotRoute[0][i][0];
+			updateTempline0=1;
+			if(tempLine01MustBeSummed && slotParallel[0][i]==1){ //Ajuda a fechar corretamente um paralelo antes de outro paralelo, situação bem específica.
+				setConnection(returnInput(tempLine[1]), returnOutput(slotRoute[0][i][0]), true);
+			}
+			tmbsAux=1; //Auxiliar de fechamento do tempLineMustBeSummed
+		}
+		if(updateTempline1){tempLine[1] = slotRoute[0][i][1];updateTempline1=0;}
+		if(updateTempline0){tempLine[0] = slotRoute[0][i][0];updateTempline0=0;}
+		if(tmbsAux==1){
+			tmbsAux=0;
+			tempLine01MustBeSummed=0;
+		}
+		if(flagEspecial){
+			if(flagEspecial==1) tempLine[0]=tempLine[1];
+			if(flagEspecial==2) tempLine[1]=tempLine[0];
+			flagEspecial=0;
 		}
 	}
 
 	// 3. FINALIZAÇÃO 
 	setConnection(returnInput(tempLine[0]), OUTPUT_L, true);
 	setConnection(returnInput(tempLine[1]), OUTPUT_L, true);
+	
 	
 	
 	// 1. INICIALIZAÇÃO ROTA 2
@@ -442,22 +547,60 @@ void processConnections(){
 	}	
 	
 	for (int i=6-slotStereo;i<6;i++) { 	// 2. MOTOR DE ROTEAMENTO (6 SLOTS) 
-		if (slotRoute[1][i][1]) {
-			setConnection(returnInput(tempLine[3]), returnOutput(slotRoute[1][i][1]), true);
-			if(tempLineMustBeSummed){ //Correção para situação Stereo abrindo em paralelo já existente.
-				setConnection(returnInput(tempLine[2]), returnOutput(slotRoute[1][i][1]), true);
-				tempLineMustBeSummed=0;
+		if(parallelIsOpen==0 && slotParallel[1][i]){ //Algoritmo de identificação de caminhos paralelos válidos
+			parallelIsOpen=1;
+			parallelTemp2ValidPath=0;
+			parallelTemp3ValidPath=0;
+		}
+		
+		if(slotParallel[1][i] && slotRoute[1][i][0] && loopState[slotRoute[1][i][0]-1]==1){ //tempLine0 ligado.
+			parallelTemp2ValidPath=1;
+		}
+		
+		if(slotParallel[1][i] && slotRoute[1][i][1] && loopState[slotRoute[1][i][1]-1]==1){ //tempLine1 ligado.
+			parallelTemp1ValidPath=1;
+		}
+		if(parallelIsOpen && slotParallel[1][i]==0){
+			if(parallelTemp3ValidPath && parallelTemp2ValidPath==0){
+				tempLine[2]=tempLine[3];
 			}
-			tempLine[3] = slotRoute[1][i][1];
+			if(parallelTemp2ValidPath && parallelTemp3ValidPath==0){
+				tempLine[3]=tempLine[2];
+			}
+			if(parallelTemp2ValidPath && parallelTemp3ValidPath){
+				tempLine23MustBeSummed=1;
+			}
+			parallelIsOpen=0;
+			parallelTemp0ValidPath=0;
+			parallelTemp1ValidPath=0;
+		}
+		
+		if (slotRoute[1][i][1] && loopState[slotRoute[1][i][1]-1]) {
+			setConnection(returnInput(tempLine[3]), returnOutput(slotRoute[1][i][1]), true);
+			updateTempline3=1;
+			if(tempLine23MustBeSummed && slotParallel[1][i]==1){ //Ajuda a fechar corretamente um paralelo antes de outro paralelo, situação bem específica.
+				setConnection(returnInput(tempLine[2]), returnOutput(slotRoute[1][i][1]), true);
+			}
 			if (slotParallel[1][i] == 0) { //Caso não seja paralelo, atualiza também o templine[0]. E caso seja paralelo, e não tem nada no slot, o templine vem herdade de trás mesmo.
 				setConnection(returnInput(tempLine[2]), returnOutput(slotRoute[1][i][1]), true); //Como não tem paralelo anterior, não tem necessidade de setar a conexão do tempLine[0]
 				tempLine[2] = slotRoute[1][i][1];
 			}
+			tmbsAux=1; //Auxiliar de fechamento do tempLineMustBeSummed
 		}
 
-		if (slotParallel[1][i] && slotRoute[1][i][0]) {
+		if (slotParallel[1][i] && slotRoute[1][i][0] && loopState[slotRoute[1][i][0]-1]) {
 			setConnection(returnInput(tempLine[2]), returnOutput(slotRoute[1][i][0]), true);
-			tempLine[2] = slotRoute[1][i][0];
+			updateTempline2=1;
+			if(tempLine23MustBeSummed && slotParallel[1][i]==1){ //Ajuda a fechar corretamente um paralelo antes de outro paralelo, situação bem específica.
+				setConnection(returnInput(tempLine[3]), returnOutput(slotRoute[1][i][0]), true);
+			}
+			tmbsAux=1; //Auxiliar de fechamento do tempLineMustBeSummed
+		}
+		if(updateTempline3){tempLine[3] = slotRoute[1][i][1];updateTempline3=0;}
+		if(updateTempline2){tempLine[2] = slotRoute[1][i][0];updateTempline2=0;}
+		if(tmbsAux==1){
+			tmbsAux=0;
+			tempLine23MustBeSummed=0;
 		}
 	}
 	
@@ -466,6 +609,8 @@ void processConnections(){
 	// 3. FINALIZAÇÃO ROTA 2
 	setConnection(returnInput(tempLine[2]), OUTPUT_R, true);
 	setConnection(returnInput(tempLine[3]), OUTPUT_R, true);
+	
+	getMatrixState(); //For debug.
 	
 }
 
@@ -521,3 +666,34 @@ void setLED(int cor) {
       break;
   }
 }
+
+void getMatrixState() {
+
+	for (uint8_t output = 0; output < 16; output++) {
+
+		for (uint8_t input = 0; input < 16; input++) {
+
+			if (input < 8) {
+				matrixState[output][input] = matrix0.getState(output, input);
+			} else {
+				matrixState[output][input] = matrix1.getState(output, input - 8);
+			}
+		}
+	}
+	buildMatrixRows();
+}
+
+void buildMatrixRows(){
+	for (uint8_t output = 0; output < 16; output++) {
+		uint16_t row = 0;
+
+		for (uint8_t input = 0; input < 16; input++) {
+			if (matrixState[output][input]) {
+				row |= ((uint16_t)1 << input);
+			}
+		}
+
+		matrixRows[output] = row;
+	}
+}
+
