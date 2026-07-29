@@ -294,6 +294,11 @@ void loop(){
 				case 0xD8: //Erase Memory without Commit
 					EEPROM.limpaRamDaEEPROM(); //Abort MIDI EEPROM.write() without Commit!
 				break;
+				
+				case 0xD9: //Heartbeat do Online
+					wirelessMidiBuffer[0] = 0xD9;
+					wirelessModuleSendData(wirelessMidiBuffer, WIRELESS_SLAVE, wirelessChannel, 1, whichModuleAmI);
+				break;
 			}
 		}
 	}
