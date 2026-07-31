@@ -97,6 +97,7 @@ uint8_t returnInput(uint8_t variable);
 void setLED(int cor);
 void getMatrixState();
 void buildMatrixRows();
+void envioDeMapa(void);
 
 #define WIRELESS_CHANNEL_MEMORY_OFFSET 0
 #define WHICH_MODULE_AM_I_MEMORY_OFFSET 1
@@ -135,6 +136,9 @@ uint8_t rotaAtual=0;
 
 uint16_t i=0,j=0,k=0;
 
+String codigoSerial;
+uint32_t receivingDataTimeout=0;
+
 void setup(){
 	EEPROM.setStorage(&my_eeprom_storage);
 	connectPin(PIN_LED_RED,OUTPUT,HIGH);
@@ -154,6 +158,8 @@ void setup(){
 
 	button0.begin();
 	button1.begin();
+	
+	SerialUSB.begin(115200); //Original 115200
 	
 	getRxAddr(rxAddrBuffer);
 	
@@ -204,6 +210,34 @@ bool matrixState[16][16]; // [output][input]
 volatile uint16_t matrixRows[16];
 
 void loop(){
+	
+	
+	if(SerialUSB.available()){
+		codigoSerial=SerialUSB.readStringUntil('s');
+	}
+	if(codigoSerial=="atlanti"){ //Envio de Mapa
+		envioDeMapa();
+		codigoSerial="sent";
+	}
+	if(codigoSerial=="dado"){
+		receivingDataTimeout=millis();
+		i=0;
+		while(i<MEMORY_SIZE){
+			if(SerialUSB.available()){
+				EEPROM.write(i,SerialUSB.read());
+				i++;
+				receivingDataTimeout=millis();
+			}
+			if(millis()-receivingDataTimeout > 100){
+				EEPROM.commit();
+				NVIC_SystemReset();
+			}
+		}
+		EEPROM.commit();
+		NVIC_SystemReset();
+	}
+	
+	
 	button0.read();
 	button1.read();
 	
@@ -297,6 +331,7 @@ void loop(){
 				
 				case 0xD9: //Heartbeat do Online
 					wirelessMidiBuffer[0] = 0xD9;
+					delay(5); //Precisa desse maldito delay.
 					wirelessModuleSendData(wirelessMidiBuffer, WIRELESS_SLAVE, wirelessChannel, 1, whichModuleAmI);
 				break;
 			}
@@ -700,5 +735,17 @@ void buildMatrixRows(){
 
 		matrixRows[output] = row;
 	}
+}
+
+void envioDeMapa(void){
+	SerialUSB.print(MEMORY_SIZE);
+	SerialUSB.print("soulwyxSize");
+	delay(10);
+	
+	for(i=0;i<MEMORY_SIZE;i++){
+		SerialUSB.write(EEPROM.read(i));
+		delayMicroseconds(133);
+	}
+	SerialUSB.print("soulwyxDOOM");
 }
 
