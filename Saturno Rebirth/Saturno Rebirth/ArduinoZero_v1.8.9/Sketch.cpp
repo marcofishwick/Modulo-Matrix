@@ -92,6 +92,7 @@ enum{
 void setConnection(uint8_t input, uint8_t output, bool state);
 void resetAllConnections(void);
 void processConnections(void);
+uint8_t returnOutputForInversorPrepare(uint8_t variable);
 uint8_t returnOutput(uint8_t variable);
 uint8_t returnInput(uint8_t variable);
 void setLED(int cor);
@@ -262,6 +263,8 @@ void loop(){
 				case 0xD1: // Recebi as configurações do modulo
 					EEPROM.write(LOOP_POLARITY_MEMORY_OFFSET,wirelessMidiBuffer[1]);
 					EEPROM.write(LOOP_CARRYOVER_MEMORY_OFFSET,wirelessMidiBuffer[2]);
+					resetAllConnections(); //Resetando conexões, provável que você vá precisar tirar isso daqui. Por hora, afim de testes.
+					processConnections();
 				break;
 
 				case 0xD2: // Aqui eu recebo toda a matriz.
@@ -457,6 +460,24 @@ void processConnections(){
 	char updateTempline2=0;
 	char updateTempline3=0;
 	
+	
+	// 0. PREPARING INVERSORS
+	loopPolarity=EEPROM.read(LOOP_POLARITY_MEMORY_OFFSET);
+	
+	uint8_t inverterIndex = 0;
+	for(uint8_t loop = 0; loop < 8; loop++){
+
+		if(loopPolarity & (1U << loop)){
+
+			if(inverterIndex >= 4){
+				break;
+			}
+
+			setConnection(FROM_INV0 + inverterIndex, returnOutputForInversorPrepare(loop+1),true);
+			inverterIndex++;
+		}
+	}
+
 	
 	// 1. INICIALIZAÇÃO
 	tempLine[0] = 9; // Inicialização com INPUT_L (vide função return Input)
@@ -654,7 +675,39 @@ void processConnections(){
 	
 }
 
+uint8_t returnOutputForInversorPrepare(uint8_t variable){
+	switch(variable){
+		case 1: return SEND_A1;
+		case 2: return SEND_A2;
+		case 3: return SEND_B1;
+		case 4: return SEND_B2;
+		case 5: return SEND_C1;
+		case 6: return SEND_C2;
+		case 7: return SEND_D1;
+		case 8: return SEND_D2;
+	}
+}
+
 uint8_t returnOutput(uint8_t variable){
+	uint8_t loop = variable - 1;
+
+	if(variable < 1 || variable > 8){
+		return 255;
+	}
+
+	if(loopPolarity & (1U << loop)){
+
+		uint8_t inverterIndex = 0;
+
+		for(uint8_t i = 0; i < loop; i++){
+			if(loopPolarity & (1U << i)){
+				inverterIndex++;
+			}
+		}
+
+		return TO_INV0 + inverterIndex;
+	}
+
 	switch(variable){
 		case 1: return SEND_A1;
 		case 2: return SEND_A2;
