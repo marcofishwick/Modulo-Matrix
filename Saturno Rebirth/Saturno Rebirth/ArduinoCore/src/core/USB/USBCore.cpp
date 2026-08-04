@@ -57,27 +57,10 @@ const uint16_t STRING_LANGUAGE[2] = {
 
 
 
-#ifdef SUPERNOVA
-	#define USB_PRODUCT "Supernova Controller"
-	#ifdef MKI
-		#define USB_PID 0x05e4
-	#elif defined(MKII)
-		//#define USB_PID 0x05e6
-		#define USB_PID 0x05e4
-	#endif
-#elif defined(TITAN)
-	#define USB_PRODUCT "Titan Controller"
-	#ifdef MKI
-		//#define USB_PID 0x05e5
-		#define USB_PID 0x05e4
-	#elif defined(MKII)
-		//#define USB_PID 0x05e7
-		#define USB_PID 0x05e4
-	#endif
-#endif
-
+#define USB_PRODUCT "Saturn Multiverse"
 #define USB_MANUFACTURER "Saturn Pedals"
 #define USB_VID 0x16c0
+#define USB_PID 0x05e4
 
 const uint8_t STRING_PRODUCT[] = USB_PRODUCT;
 const uint8_t STRING_MANUFACTURER[] = USB_MANUFACTURER;

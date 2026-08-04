@@ -151,6 +151,10 @@ void setup(){
 	digitalWrite(PIN_nAY3, LOW);
 	digitalWrite(PIN_AY3,  LOW);
 	
+	for(i=0; i<16; i++) {
+		rxAddrBuffer[i]=EEPROM.read(WIRELESS_RX_ADDRESS_MEMORY_OFFSET+i);
+	}
+	loadRxAddr(rxAddrBuffer);
 	
 	wirelessChannel=EEPROM.read(WIRELESS_CHANNEL_MEMORY_OFFSET);
 	startWireless(WIRELESS_SLAVE,wirelessChannel); //Slave e canal
@@ -162,7 +166,7 @@ void setup(){
 	
 	SerialUSB.begin(115200); //Original 115200
 	
-	getRxAddr(rxAddrBuffer);
+	
 	
 	resetAllConnections(); //Resetando conexões do MT8816
 	setConnection(INPUT_L, OUTPUT_L, true); //Bypass.
@@ -688,12 +692,13 @@ uint8_t returnOutputForInversorPrepare(uint8_t variable){
 	}
 }
 
-uint8_t returnOutput(uint8_t variable){
-	uint8_t loop = variable - 1;
-
+uint8_t returnOutput(uint8_t variable)
+{
 	if(variable < 1 || variable > 8){
 		return 255;
 	}
+
+	uint8_t loop = variable - 1;
 
 	if(loopPolarity & (1U << loop)){
 
@@ -705,7 +710,18 @@ uint8_t returnOutput(uint8_t variable){
 			}
 		}
 
-		return TO_INV0 + inverterIndex;
+		const uint8_t toInv[4] = {
+			TO_INV0,
+			TO_INV1,
+			TO_INV2,
+			TO_INV3
+		};
+
+		if(inverterIndex < 4){
+			return toInv[inverterIndex];
+		}
+
+		return 255;
 	}
 
 	switch(variable){
@@ -718,6 +734,8 @@ uint8_t returnOutput(uint8_t variable){
 		case 7: return SEND_D1;
 		case 8: return SEND_D2;
 	}
+
+	return 255;
 }
 
 uint8_t returnInput(uint8_t variable){
