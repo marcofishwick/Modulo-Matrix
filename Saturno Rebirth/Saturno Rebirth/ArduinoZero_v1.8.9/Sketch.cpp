@@ -216,7 +216,6 @@ volatile uint16_t matrixRows[16];
 
 void loop(){
 	
-	
 	if(SerialUSB.available()){
 		codigoSerial=SerialUSB.readStringUntil('s');
 	}

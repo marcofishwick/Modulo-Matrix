@@ -24,7 +24,7 @@ MT8816::MT8816(int pin_reset, int pin_strobe, int pin_data,
   pinMode(_pin_ax1, OUTPUT);
   pinMode(_pin_ax2, OUTPUT);
   pinMode(_pin_ax3, OUTPUT);
-  digitalWrite(_pin_reset, HIGH);
+ // digitalWrite(_pin_reset, HIGH);
 }
 
 
@@ -43,8 +43,8 @@ void MT8816::setState(uint8_t x, uint8_t y, bool state)
 	
 	
     //digitalWrite(_pin_reset, LOW);
-    digitalWrite(_pin_strobe, HIGH);
-    digitalWrite(_pin_data, state);
+	digitalWrite(_pin_strobe, HIGH);
+	digitalWrite(_pin_data, state);
     digitalWrite(_pin_strobe, LOW);
 //     if(hasSetCallback)
 //       (*set_callback)() ;
