@@ -72,8 +72,8 @@ void startWireless(char wirelessMode,char channel){
 	byte addressRX[6] =  "peic3"; //#saudades
 	
 	radio.begin();
-	radio.setDataRate(RF24_2MBPS);
-	radio.setPALevel(RF24_PA_MAX);
+	radio.setDataRate(RF24_1MBPS);
+	radio.setPALevel(RF24_PA_HIGH);
 	if(channel==0xFF) radio.setChannel(88); //Exceção de canal pro Módulo!
 	else radio.setChannel(89+(channel*6)); //de 88 até 125 (8 possíveis opções e 125 é o valor max)
 	radio.setRetries(1,5);

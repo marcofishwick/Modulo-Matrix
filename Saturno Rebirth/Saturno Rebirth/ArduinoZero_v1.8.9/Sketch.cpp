@@ -142,8 +142,8 @@ uint32_t receivingDataTimeout=0;
 
 void setup(){
 	EEPROM.setStorage(&my_eeprom_storage);
-	connectPin(PIN_LED_RED,OUTPUT,HIGH);
-	connectPin(PIN_LED_BLUE,OUTPUT,LOW);
+	connectPin(PIN_LED_RED,OUTPUT,LOW);
+	connectPin(PIN_LED_BLUE,OUTPUT,HIGH);
 
 	// Configuração dos Pinos de Seleção de Chip (CS / AY3)
 	pinMode(PIN_nAY3,   OUTPUT);
@@ -214,6 +214,11 @@ void setup(){
 bool matrixState[16][16]; // [output][input]
 volatile uint16_t matrixRows[16];
 
+
+
+uint8_t matrixTestStep = 0; // Testes de 0 até 23
+bool matrixTestChanged = true; // Faz o primeiro teste ser carregado automaticamente
+
 void loop(){
 	
 	if(SerialUSB.available()){
@@ -240,10 +245,11 @@ void loop(){
 		EEPROM.commit();
 		NVIC_SystemReset();
 	}
-	
+
 	
 	button0.read();
 	button1.read();
+	
 	
 	if(tryingToSync==0){ //Estrutura principal de comunicação.
 		if(wirelessModuleReceiveData(wirelessMidiBuffer,WIRELESS_SLAVE,wirelessChannel,whichModuleAmI)){
@@ -373,20 +379,20 @@ void loop(){
 				tryingToSyncTimer=millis();
 				setLED(OFF);
 				delay(160);
-				setLED(PURPLE);
+				setLED(RED);
 				delay(160);
 				setLED(OFF);
 				delay(160);
-				setLED(PURPLE);
+				setLED(RED);
 				delay(160);
 				setLED(OFF);
 				delay(160);
-				setLED(PURPLE);
+				setLED(BLUE);
 			}
 			if(syncCounter==20){
 				tryingToSync=2; //Falhou Sync
 				tryingToSyncTimer=millis();
-				setLED(RED);
+				setLED(BLUE);
 			}
 			if(tryingToSync==2){
 				closeWireless();
@@ -396,8 +402,617 @@ void loop(){
 		}
 	}
 	
-		
+	/*	
 	
+	
+	 // EasyButton precisa executar read() continuamente
+	 // para atualizar o estado dos botões.
+
+	button0.read();
+	button1.read();
+
+
+	//==================================================
+	// BUTTON 1: AVANÇA
+	//==================================================
+
+	if(button1.wasPressed()){
+
+		if(matrixTestStep < 36){
+
+			matrixTestStep++;
+			matrixTestChanged = true;
+		}
+	}
+
+
+	//==================================================
+	// BUTTON 0: VOLTA
+	//==================================================
+
+	else if(button0.wasPressed()){
+
+		if(matrixTestStep > 0){
+
+			matrixTestStep--;
+			matrixTestChanged = true;
+		}
+	}
+
+
+	//==================================================
+	// ATUALIZA A MATRIZ SOMENTE QUANDO MUDA O TESTE
+	//==================================================
+
+	if(matrixTestChanged){
+
+		matrixTestChanged = false;
+
+		
+		 //Desliga todas as conexões antes de ativar
+		 //as conexões do teste selecionado.
+		
+		resetAllConnections();
+
+
+		switch(matrixTestStep-1){
+
+			case 0:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 1/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO SEND A1 - RETURN A1 NO OUTPUT L");
+			SerialUSB.println("IN0 no OUT0 - IN2 no OUT8");
+
+			setConnection(INPUT_L, SEND_A1, true);
+			setConnection(RETURN_A1, OUTPUT_L, true);
+
+			break;
+
+
+			case 1:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 2/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO SEND A2 - RETURN A2 NO OUTPUT L");
+			SerialUSB.println("IN0 no OUT1 - IN3 no OUT8");
+
+			setConnection(INPUT_L, SEND_A2, true);
+			setConnection(RETURN_A2, OUTPUT_L, true);
+
+			break;
+
+
+			case 2:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 3/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO SEND B1 - RETURN B1 NO OUTPUT L");
+			SerialUSB.println("IN0 no OUT2 - IN4 no OUT8");
+
+			setConnection(INPUT_L, SEND_B1, true);
+			setConnection(RETURN_B1, OUTPUT_L, true);
+
+			break;
+
+
+			case 3:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 4/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO SEND B2 - RETURN B2 NO OUTPUT L");
+			SerialUSB.println("IN0 no OUT3 - IN5 no OUT8");
+
+			setConnection(INPUT_L, SEND_B2, true);
+			setConnection(RETURN_B2, OUTPUT_L, true);
+
+			break;
+
+
+			case 4:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 5/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO SEND C1 - RETURN C1 NO OUTPUT L");
+			SerialUSB.println("IN0 no OUT4 - IN6 no OUT8");
+
+			setConnection(INPUT_L, SEND_C1, true);
+			setConnection(RETURN_C1, OUTPUT_L, true);
+
+			break;
+
+
+			case 5:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 6/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO SEND C2 - RETURN C2 NO OUTPUT L");
+			SerialUSB.println("IN0 no OUT5 - IN7 no OUT8");
+
+			setConnection(INPUT_L, SEND_C2, true);
+			setConnection(RETURN_C2, OUTPUT_L, true);
+
+			break;
+
+
+			case 6:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 7/36 - TESTANDO U30 e U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO SEND D1 - RETURN D1 NO OUTPUT L");
+			SerialUSB.println("IN0 no OUT6 - IN8 no OUT8");
+
+			setConnection(INPUT_L, SEND_D1, true);
+			setConnection(RETURN_D1, OUTPUT_L, true);
+
+			break;
+
+
+			case 7:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 8/36 - TESTANDO U30 e U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO SEND D2 - RETURN D2 NO OUTPUT L");
+			SerialUSB.println("IN0 no OUT7 - IN9 no OUT8");
+
+			setConnection(INPUT_L, SEND_D2, true);
+			setConnection(RETURN_D2, OUTPUT_L, true);
+
+			break;
+
+
+			case 8:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 9/36 - TESTANDO U30 e U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO TO INV0 - FROM INV0 NO OUTPUT L");
+			SerialUSB.println("IN0 no TO_INV0 - FROM_INV0 no OUT8");
+
+			setConnection(INPUT_L, TO_INV0, true);
+			setConnection(FROM_INV0, OUTPUT_L, true);
+
+			break;
+
+
+			case 9:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 10/36 - TESTANDO U30 e U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO TO INV1 - FROM INV1 NO OUTPUT L");
+			SerialUSB.println("IN0 no TO_INV1 - FROM_INV1 no OUT8");
+
+			setConnection(INPUT_L, TO_INV1, true);
+			setConnection(FROM_INV1, OUTPUT_L, true);
+
+			break;
+
+
+			case 10:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 11/36 - TESTANDO U30 e U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO TO INV2 - FROM INV2 NO OUTPUT L");
+			SerialUSB.println("IN0 no TO_INV2 - FROM_INV2 no OUT8");
+
+			setConnection(INPUT_L, TO_INV2, true);
+			setConnection(FROM_INV2, OUTPUT_L, true);
+
+			break;
+
+
+			case 11:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 12/36 - TESTANDO U30 e U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO TO INV3 - FROM INV3 NO OUTPUT L");
+			SerialUSB.println("IN0 no TO_INV3 - FROM_INV3 no OUT8");
+
+			setConnection(INPUT_L, TO_INV3, true);
+			setConnection(FROM_INV3, OUTPUT_L, true);
+
+			break;
+
+
+			//==================================================
+			// TESTES DO U31 — INPUT L -> OUTPUT L
+			//==================================================
+
+			case 12:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 13/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT L NO SEND D1 - RETURN D1 NO SEND D2 - RETURN D2 NO OUTPUT L");
+			SerialUSB.println("IN0 no OUT6 - IN8 no OUT7 - IN9 no OUT8");
+
+			setConnection(INPUT_L, SEND_D1, true);
+			setConnection(RETURN_D1, SEND_D2, true);
+			setConnection(RETURN_D2, OUTPUT_L, true);
+
+			break;
+
+
+			case 13:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 14/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("RETURN D1 (IN8) NO SEND A1 - RETURN A1 NO OUTPUT L");
+			SerialUSB.println("IN8 no OUT0 - IN2 no OUT8");
+
+			setConnection(RETURN_D1, SEND_A1, true);
+			setConnection(RETURN_A1, OUTPUT_L, true);
+
+			break;
+
+
+			case 14:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 15/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("RETURN D1 (IN8) NO SEND A2 - RETURN A2 NO OUTPUT L");
+			SerialUSB.println("IN8 no OUT1 - IN3 no OUT8");
+
+			setConnection(RETURN_D1, SEND_A2, true);
+			setConnection(RETURN_A2, OUTPUT_L, true);
+
+			break;
+
+
+			case 15:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 16/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("RETURN D1 (IN8) NO SEND B1 - RETURN B1 NO OUTPUT L");
+			SerialUSB.println("IN8 no OUT2 - IN4 no OUT8");
+
+			setConnection(RETURN_D1, SEND_B1, true);
+			setConnection(RETURN_B1, OUTPUT_L, true);
+
+			break;
+
+
+			case 16:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 17/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("RETURN D1 (IN8) NO SEND B2 - RETURN B2 NO OUTPUT L");
+			SerialUSB.println("IN8 no OUT3 - IN5 no OUT8");
+
+			setConnection(RETURN_D1, SEND_B2, true);
+			setConnection(RETURN_B2, OUTPUT_L, true);
+
+			break;
+
+
+			case 17:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 18/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("RETURN D1 (IN8) NO SEND C1 - RETURN C1 NO OUTPUT L");
+			SerialUSB.println("IN8 no OUT4 - IN6 no OUT8");
+
+			setConnection(RETURN_D1, SEND_C1, true);
+			setConnection(RETURN_C1, OUTPUT_L, true);
+
+			break;
+
+
+			case 18:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 19/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("RETURN D1 (IN8) NO SEND C2 - RETURN C2 NO OUTPUT L");
+			SerialUSB.println("IN8 no OUT5 - IN7 no OUT8");
+
+			setConnection(RETURN_D1, SEND_C2, true);
+			setConnection(RETURN_C2, OUTPUT_L, true);
+
+			break;
+
+
+			case 19:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 20/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("RETURN D1 (IN8) NO TO INV0 - FROM INV0 NO OUTPUT L");
+			SerialUSB.println("IN8 no TO_INV0 - FROM_INV0 no OUT8");
+
+			setConnection(RETURN_D1, TO_INV0, true);
+			setConnection(FROM_INV0, OUTPUT_L, true);
+
+			break;
+
+
+			case 20:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 21/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("RETURN D1 (IN8) NO TO INV1 - FROM INV1 NO OUTPUT L");
+			SerialUSB.println("IN8 no TO_INV1 - FROM_INV1 no OUT8");
+
+			setConnection(RETURN_D1, TO_INV1, true);
+			setConnection(FROM_INV1, OUTPUT_L, true);
+
+			break;
+
+
+			case 21:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 22/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("RETURN D1 (IN8) NO TO INV2 - FROM INV2 NO OUTPUT L");
+			SerialUSB.println("IN8 no TO_INV2 - FROM_INV2 no OUT8");
+
+			setConnection(RETURN_D1, TO_INV2, true);
+			setConnection(FROM_INV2, OUTPUT_L, true);
+
+			break;
+
+
+			case 22:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 23/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("RETURN D1 (IN8) NO TO INV3 - FROM INV3 NO OUTPUT L");
+			SerialUSB.println("IN8 no TO_INV3 - FROM_INV3 no OUT8");
+
+			setConnection(RETURN_D1, TO_INV3, true);
+			setConnection(FROM_INV3, OUTPUT_L, true);
+
+			break;
+
+
+			//==================================================
+			// INPUT R -> OUTPUT R
+			//==================================================
+
+			case 23:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 24/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO SEND A1 - RETURN A1 NO OUTPUT R");
+			SerialUSB.println("IN1 no OUT0 - IN2 no OUT9");
+
+			setConnection(INPUT_R, SEND_A1, true);
+			setConnection(RETURN_A1, OUTPUT_R, true);
+
+			break;
+
+
+			case 24:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 25/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO SEND A2 - RETURN A2 NO OUTPUT R");
+			SerialUSB.println("IN1 no OUT1 - IN3 no OUT9");
+
+			setConnection(INPUT_R, SEND_A2, true);
+			setConnection(RETURN_A2, OUTPUT_R, true);
+
+			break;
+
+
+			case 25:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 26/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO SEND B1 - RETURN B1 NO OUTPUT R");
+			SerialUSB.println("IN1 no OUT2 - IN4 no OUT9");
+
+			setConnection(INPUT_R, SEND_B1, true);
+			setConnection(RETURN_B1, OUTPUT_R, true);
+
+			break;
+
+
+			case 26:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 27/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO SEND B2 - RETURN B2 NO OUTPUT R");
+			SerialUSB.println("IN1 no OUT3 - IN5 no OUT9");
+
+			setConnection(INPUT_R, SEND_B2, true);
+			setConnection(RETURN_B2, OUTPUT_R, true);
+
+			break;
+
+
+			case 27:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 28/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO SEND C1 - RETURN C1 NO OUTPUT R");
+			SerialUSB.println("IN1 no OUT4 - IN6 no OUT9");
+
+			setConnection(INPUT_R, SEND_C1, true);
+			setConnection(RETURN_C1, OUTPUT_R, true);
+
+			break;
+
+
+			case 28:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 29/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO SEND C2 - RETURN C2 NO OUTPUT R");
+			SerialUSB.println("IN1 no OUT5 - IN7 no OUT9");
+
+			setConnection(INPUT_R, SEND_C2, true);
+			setConnection(RETURN_C2, OUTPUT_R, true);
+
+			break;
+
+
+			case 29:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 30/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO SEND D1 - RETURN D1 NO OUTPUT R");
+			SerialUSB.println("IN1 no OUT6 - IN8 no OUT9");
+
+			setConnection(INPUT_R, SEND_D1, true);
+			setConnection(RETURN_D1, OUTPUT_R, true);
+
+			break;
+
+
+			case 30:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 31/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO SEND D2 - RETURN D2 NO OUTPUT R");
+			SerialUSB.println("IN1 no OUT7 - IN9 no OUT9");
+
+			setConnection(INPUT_R, SEND_D2, true);
+			setConnection(RETURN_D2, OUTPUT_R, true);
+
+			break;
+
+
+			case 31:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 32/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO TO INV0 - FROM INV0 NO OUTPUT R");
+			SerialUSB.println("IN1 no TO_INV0 - FROM_INV0 no OUT9");
+
+			setConnection(INPUT_R, TO_INV0, true);
+			setConnection(FROM_INV0, OUTPUT_R, true);
+
+			break;
+
+
+			case 32:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 33/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO TO INV1 - FROM INV1 NO OUTPUT R");
+			SerialUSB.println("IN1 no TO_INV1 - FROM_INV1 no OUT9");
+
+			setConnection(INPUT_R, TO_INV1, true);
+			setConnection(FROM_INV1, OUTPUT_R, true);
+
+			break;
+
+
+			case 33:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 34/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO TO INV2 - FROM INV2 NO OUTPUT R");
+			SerialUSB.println("IN1 no TO_INV2 - FROM_INV2 no OUT9");
+
+			setConnection(INPUT_R, TO_INV2, true);
+			setConnection(FROM_INV2, OUTPUT_R, true);
+
+			break;
+
+
+			case 34:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 35/36 - TESTANDO U30");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO TO INV3 - FROM INV3 NO OUTPUT R");
+			SerialUSB.println("IN1 no TO_INV3 - FROM_INV3 no OUT9");
+
+			setConnection(INPUT_R, TO_INV3, true);
+			setConnection(FROM_INV3, OUTPUT_R, true);
+
+			break;
+
+
+			//==================================================
+			// PRIMEIRO TESTE U31 — INPUT R -> OUTPUT R
+			//==================================================
+
+			case 35:
+
+			SerialUSB.println();
+			SerialUSB.println("========================================");
+			SerialUSB.println("TESTE 36/36 - TESTANDO U31");
+			SerialUSB.println("========================================");
+			SerialUSB.println("INPUT R NO SEND D1 - RETURN D1 NO SEND D2 - RETURN D2 NO OUTPUT R");
+			SerialUSB.println("IN1 no OUT6 - IN8 no OUT7 - IN9 no OUT9");
+
+			setConnection(INPUT_R, SEND_D1, true);
+			setConnection(RETURN_D1, SEND_D2, true);
+			setConnection(RETURN_D2, OUTPUT_R, true);
+
+			break;
+		}
+	}
+	
+	*/
 }
 
 void setConnection(uint8_t input, uint8_t output, bool state){
